@@ -1,9 +1,12 @@
 import json
 import os
 import re
-from typing import Dict
+from typing import Any, Dict, Sequence
 
 import pandas as pd
+
+from csvwlib.utils.NumericUtils import NumericUtils
+from csvwlib.utils.datatypeutils import is_compatible_with_datatype
 
 import streamlit as st
 
@@ -181,6 +184,40 @@ def parse_fk_targets(value) -> list[str]:
     return [text] if text else []
 
 
+def apply_data_editor_updates(base_df: pd.DataFrame, edited_df: pd.DataFrame, update_columns: Sequence[str]) -> pd.DataFrame:
+    """Apply data-editor edits back to the saved metadata frame by row order, not by index label.
+
+    Streamlit reindexes `st.data_editor` output from 0..n-1 even when the source dataframe
+    had a different index. Using the editor's index labels to update the original frame can
+    therefore lag by one edit and appear "stale". Matching rows by position keeps the widget
+    and saved state in sync.
+    """
+    if not isinstance(base_df, pd.DataFrame) or not isinstance(edited_df, pd.DataFrame):
+        return base_df
+
+    updated = base_df.copy()
+    if updated.empty and edited_df.empty:
+        return updated
+
+    row_count = len(updated)
+    if len(edited_df) != row_count:
+        editor_rows = edited_df.reset_index(drop=True)
+        if len(editor_rows) < row_count:
+            filler = pd.DataFrame({col: [""] * (row_count - len(editor_rows)) for col in editor_rows.columns})
+            editor_rows = pd.concat([editor_rows, filler], ignore_index=True)
+        else:
+            editor_rows = editor_rows.iloc[:row_count].reset_index(drop=True)
+    else:
+        editor_rows = edited_df.reset_index(drop=True)
+
+    for column in update_columns:
+        if column not in editor_rows.columns:
+            continue
+        updated[column] = editor_rows[column].to_numpy()
+
+    return updated
+
+
 def merge_fk_targets(current_value, new_target: str) -> str:
     """Append a foreign-key pointer without duplicating entries.
 
@@ -324,6 +361,273 @@ def build_relationship_summary_from_metadata(metadata_dict: Dict) -> pd.DataFram
                 )
 
     return pd.DataFrame(rows)
+
+
+def _normalize_regex_pattern(value: Any) -> str:
+    """Accept plain regex strings and common Python-style raw-string wrappers."""
+    if value is None:
+        return ""
+
+    text = str(value).strip()
+    if not text:
+        return ""
+
+    if text[:2].lower() == "r" and len(text) >= 3 and text[1] in {'"', "'"} and text[-1] == text[1]:
+        text = text[2:-1]
+    elif len(text) >= 2 and text[0] in {'"', "'"} and text[-1] == text[0]:
+        text = text[1:-1]
+
+    return text.strip()
+
+
+DATE_LIKE_COLUMN_TYPES = {
+    "date",
+    "datetime",
+    "dateTime",
+    "datetimeStamp",
+    "dateTimeStamp",
+    "time",
+    "duration",
+    "daytimeduration",
+    "dayTimeDuration",
+    "yearmonthduration",
+    "yearMonthDuration",
+    "gday",
+    "gDay",
+    "gmonth",
+    "gMonth",
+    "gmonthday",
+    "gMonthDay",
+    "gyear",
+    "gYear",
+    "gyearmonth",
+    "gYearMonth",
+}
+
+
+def should_validate_regex_for_column_type(column_type: Any) -> bool:
+    """Regex is only a fit for non-temporal, plain-text patterns."""
+    normalized = str(column_type or "").strip().lower()
+    if not normalized:
+        return True
+
+    if normalized in DATE_LIKE_COLUMN_TYPES:
+        return False
+
+    temporal_tokens = ("date", "time", "duration", "year", "month", "day")
+    if any(token in normalized for token in temporal_tokens):
+        return False
+
+    return True
+
+
+def is_regex_pattern(value: Any) -> bool:
+    """Return True when a value is a valid regex pattern."""
+    pattern = _normalize_regex_pattern(value)
+
+    if not pattern:
+        return False
+
+    try:
+        re.compile(pattern)
+    except re.error:
+        return False
+    return True
+
+
+def infer_csvw_datatype_from_values(values: Sequence[Any], sample_size: int = 200) -> str:
+    """Infer the same CSVW datatype used for ordinary metadata columns."""
+    series = pd.Series([str(value).strip() for value in list(values)[:sample_size] if str(value).strip()])
+    if series.empty:
+        return "string"
+
+    counts = {"integer": 0, "float": 0, "dateTime": 0, "date": 0, "time": 0, "boolean": 0, "json": 0}
+    string_values: list[str] = []
+    total = 0
+
+    for val in series:
+        if val == "":
+            continue
+        total += 1
+
+        v = val.replace(",", ".")
+        if NumericUtils.is_numeric(v):
+            try:
+                f = float(v)
+                counts["integer" if f == int(f) else "float"] += 1
+            except (ValueError, OverflowError):
+                counts["float"] += 1
+            continue
+
+        if is_compatible_with_datatype(val, "boolean") and val.lower() in {"true", "false", "1", "0"}:
+            counts["boolean"] += 1
+            continue
+
+        if val.strip().startswith(("{", "[")):
+            try:
+                json.loads(val)
+                counts["json"] += 1
+                continue
+            except (TypeError, ValueError):
+                pass
+
+        if any(sep in val for sep in ["/", "-", ".", ":"]):
+            try:
+                parsed = pd.to_datetime(val)
+                if parsed.hour != 0 or parsed.minute != 0 or parsed.second != 0:
+                    counts["dateTime"] += 1
+                else:
+                    counts["date"] += 1
+                continue
+            except Exception:
+                pass
+
+            try:
+                pd.to_datetime(val, format="%H:%M:%S")
+                counts["time"] += 1
+                continue
+            except Exception:
+                pass
+
+        string_values.append(val)
+
+    if total == 0:
+        return "string"
+
+    threshold = 0.8
+    for dt in ("integer", "float", "boolean", "dateTime", "date", "time", "json"):
+        if counts[dt] / total >= threshold:
+            if dt == "integer" and counts["float"] > 0:
+                return "float"
+            return dt
+
+    if len(string_values) / total >= threshold and len(set(string_values)) <= max(20, len(string_values) * 0.7):
+        return "codelist"
+    return "string"
+
+
+def build_regex_group_metadata_rows(
+    pattern: Any,
+    source_column_name: str,
+    base_row: dict[str, Any] | None = None,
+    source_values: Sequence[Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Create metadata rows for a regex capture-group split.
+
+    Each group gets an artificial name in the form ``original_column.$1`` so it can
+    be treated as a real derived column and assigned its own datatype/format.
+    """
+    cleaned = _normalize_regex_pattern(pattern)
+    if not cleaned:
+        return []
+
+    try:
+        regex = re.compile(cleaned)
+    except re.error:
+        return []
+
+    if regex.groups == 0:
+        return []
+
+    base = dict(base_row or {})
+    rows: list[dict[str, Any]] = []
+    extracted_values: dict[int, list[str]] = {idx: [] for idx in range(1, regex.groups + 1)}
+
+    if source_values is not None:
+        for value in source_values:
+            text = str(value).strip()
+            if not text:
+                continue
+            match = regex.fullmatch(text)
+            if match is None:
+                continue
+            for idx in range(1, regex.groups + 1):
+                group_value = match.group(idx)
+                if group_value is not None:
+                    extracted_values[idx].append(group_value)
+
+    for idx in range(1, regex.groups + 1):
+        row = {**base}
+        row["name"] = f"{str(source_column_name).strip()}.${idx}"
+        values = extracted_values.get(idx, [])
+        row["column_type"] = infer_csvw_datatype_from_values(values) if values else ""
+        row["column_format"] = ""
+        rows.append(row)
+
+    return rows
+
+
+def evaluate_regex_format(
+    pattern: Any,
+    samples: Sequence[Any] | None = None,
+    sample_limit: int = 25,
+) -> dict[str, Any]:
+    """Validate a regex and report how it matches representative values.
+
+    Returns a structured result that can be displayed as UI feedback without
+    depending on a Streamlit session.
+    """
+    cleaned = _normalize_regex_pattern(pattern)
+    if not cleaned:
+        return {
+            "valid": False,
+            "message": "No regex pattern supplied.",
+            "matched": 0,
+            "failed": 0,
+            "coverage": 0.0,
+            "groups": [],
+        }
+
+    try:
+        regex = re.compile(cleaned)
+    except re.error as exc:
+        return {
+            "valid": False,
+            "message": f"Invalid regex: {exc}",
+            "matched": 0,
+            "failed": 0,
+            "coverage": 0.0,
+            "groups": [],
+        }
+
+    if samples is None:
+        return {
+            "valid": True,
+            "message": "Regex is valid.",
+            "matched": 0,
+            "failed": 0,
+            "coverage": 1.0,
+            "groups": [],
+        }
+
+    sample_values = [str(item).strip() for item in list(samples)[:sample_limit] if str(item).strip()]
+
+    matched = 0
+    failed = 0
+    groups: list[list[str]] = []
+
+    for value in sample_values:
+        match = regex.fullmatch(value)
+        if match is None:
+            failed += 1
+            continue
+
+        matched += 1
+        groups.append([match.group(index) for index in range(1, regex.groups + 1)])
+
+    total = matched + failed
+    return {
+        "valid": True,
+        "message": (
+            "Regex is valid and matches the sampled values."
+            if total
+            else "Regex is valid, but no sample values were checked."
+        ),
+        "matched": matched,
+        "failed": failed,
+        "coverage": (matched / total) if total else 1.0,
+        "groups": groups,
+    }
 
 
 def _merge_metadata_rows(
