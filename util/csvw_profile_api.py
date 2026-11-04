@@ -154,7 +154,7 @@ def _effective_buckets(
 ) -> dict[str, list[str]]:
     """Derive CSVW roles from persisted metadata, using UI buckets as a fallback.
 
-    ``concept_type`` is part of the metadata dataframe.  It is therefore authoritative when present.
+    ``concept_role`` is part of the metadata dataframe.  It is therefore authoritative when present.
     The transient Column Sorting session state is retained only for unannotated
     columns and for role detail not stored in the dataframe.
     """
@@ -162,7 +162,7 @@ def _effective_buckets(
     assigned: set[str] = set()
 
     for column_name, row in metadata.items():
-        bucket = CONCEPT_TYPE_TO_BUCKET.get(_text(row.get("concept_type")))
+        bucket = CONCEPT_TYPE_TO_BUCKET.get(_text(row.get("concept_role")))
         if bucket:
             buckets[bucket].append(column_name)
             assigned.add(column_name)
@@ -399,7 +399,7 @@ def _build_table(
     # time are attached to the SOSA Observation, never the table-row/FOI node.
     for column_name in temporal_columns:
         row = row_for(column_name)
-        role = temporal_roles.get(column_name) or _text(row.get("concept_type")) or "sosa:phenomenonTime"
+        role = temporal_roles.get(column_name) or _text(row.get("concept_role")) or "sosa:phenomenonTime"
         if isinstance(role, dict):
             role = next(iter(role.values()), "sosa:phenomenonTime")
         target_observations = observation_columns or [None]

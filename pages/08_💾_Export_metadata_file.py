@@ -93,12 +93,12 @@ def _csvw_column_from_row(row):
         col['titles'] = row['element']
 
 
-    if row.get('concept_type'):
-        col['type'] = row.get('concept_type')
+    if row.get('concept_role'):
+        col['type'] = row.get('concept_role')
 
         concept_uri_value = row.get('concept_uri') or row.get('element_uri')
         if concept_uri_value:
-            col[row.get('concept_type')] = concept_uri_value
+            col[row.get('concept_role')] = concept_uri_value
 
     if row.get('unit'):
         col['schema:unitCode'] = row['unit']
@@ -132,7 +132,7 @@ def _build_csvw_table(table_df, url, foreign_keys=None):
     pk = pk_rows["name"].iloc[0] if not pk_rows.empty else None
 
     foi_rows = table_df[
-        table_df.get("concept_type", pd.Series("", index=table_df.index)).astype(str).str.strip()
+        table_df.get("concept_role", pd.Series("", index=table_df.index)).astype(str).str.strip()
         == "sosa:FeatureOfInterest"
     ]
     foi_column_name = foi_rows["name"].iloc[0] if not foi_rows.empty else None
@@ -229,7 +229,7 @@ def _normalize_table_key(value: str) -> str:
 
 def _looks_like_metadata_df(df: pd.DataFrame) -> bool:
     metadata_columns = {
-        "name", "column_type", "description", "unit_symbol","unit_uri", "method", "method_uri", "concept_type", "concept", "concept_uri", "column_format", "quantity_kind_uri"
+        "name", "column_type", "description", "unit_symbol","unit_uri", "method", "method_uri", "concept_role", "concept", "concept_uri", "column_format", "quantity_kind_uri"
     }
     cols = {str(c).strip().lower() for c in df.columns}
     return "name" in cols and (len(cols & metadata_columns) >= 3)
@@ -1354,7 +1354,7 @@ def _build_mcf_dict(table_key: str, metadata_df: pd.DataFrame) -> dict:
         concept = str(row.get("concept") or row.get("name", "")).strip()
         description = str(row.get("description") or "").strip()
         usedProcedure = str(row.get("method_uri") or row.get("methode_uri") or row.get("method") or "").strip()
-        inforamationRole = str(row.get("concept_type") or "").strip()
+        inforamationRole = str(row.get("concept_role") or "").strip()
 
         if inforamationRole:
             attr["informationRole"] = inforamationRole
@@ -1758,7 +1758,7 @@ if st.button("Generate TableSchema JSON", key="tableschema_button"):
         elif r.get('methode_uri'):
             f['method_uri'] = r['methode_uri']
         if r.get('concept'):
-            f['title'] = r['concept_type']
+            f['title'] = r['concept_role']
         schema['fields'].append(f)
     
     st.json(schema, expanded=True)

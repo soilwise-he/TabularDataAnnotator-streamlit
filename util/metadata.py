@@ -26,7 +26,7 @@ METADATA_COLUMN_ORDER = [
     "column_type",
     "column_format",
     "fk_target",
-    "concept_type",
+    "concept_role",
     "concept",
     "concept_uri",
     "unit_symbol",
@@ -138,13 +138,13 @@ def normalize_metadata_columns(metadata_dict: Dict) -> Dict:
             if "element" in md.columns and "concept" in md.columns:
                 old_element = md["element"].copy()
                 old_concept = md["concept"].copy()
-                md["concept_type"] = old_concept
+                md["concept_role"] = old_concept
                 md["concept"] = old_element
             elif "element" in md.columns and "concept" not in md.columns:
                 md["concept"] = md["element"]
-                md["concept_type"] = ""
+                md["concept_role"] = ""
             elif "concept" in md.columns and "element" not in md.columns:
-                md["concept_type"] = md["concept"]
+                md["concept_role"] = md["concept"]
                 md["concept"] = ""
 
         md = _reorder_metadata_columns(md)

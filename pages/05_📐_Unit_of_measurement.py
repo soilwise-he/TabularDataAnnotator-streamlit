@@ -724,18 +724,18 @@ for tab, key in zip(tabs, tab_labels):
         # Skip UoM annotation for excluded semantic elements, mirroring keyword matching.
         meta_df = st.session_state[meta_key][key]
         meta_df_for_uom = meta_df
-        if "concept_type" in meta_df.columns:
-            concept_type_values = meta_df["concept_type"].fillna("").astype(str).str.strip()
-            concept_type_values_lower = concept_type_values.str.lower()
+        if "concept_role" in meta_df.columns:
+            concept_role_values = meta_df["concept_role"].fillna("").astype(str).str.strip()
+            concept_role_values_lower = concept_role_values.str.lower()
             excluded_concepts_lower = {value.lower() for value in _EXCLUDED_ELEMENTS}
-            meta_df_for_uom = meta_df[~concept_type_values_lower.isin(excluded_concepts_lower)]
+            meta_df_for_uom = meta_df[~concept_role_values_lower.isin(excluded_concepts_lower)]
 
         # Get numeric columns (CSVW types for which a UoM is meaningful)
         column_type_values = meta_df_for_uom["column_type"].fillna("").astype(str).str.strip().str.lower()
         numeric_mask = column_type_values.isin({dtype.lower() for dtype in DATA_TYPE_OPTIONS_UoM})
-        if "concept_type" in meta_df_for_uom.columns:
-            concept_type_values = meta_df_for_uom["concept_type"].fillna("").astype(str).str.strip().str.lower()
-            is_sosa_property = concept_type_values.isin({
+        if "concept_role" in meta_df_for_uom.columns:
+            concept_role_values = meta_df_for_uom["concept_role"].fillna("").astype(str).str.strip().str.lower()
+            is_sosa_property = concept_role_values.isin({
                 "sosa:property",
                 "http://www.w3.org/ns/sosa/property",
             })

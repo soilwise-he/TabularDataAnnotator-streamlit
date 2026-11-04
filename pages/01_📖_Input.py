@@ -688,7 +688,7 @@ def build_metadata_df_from_df(df_origin: pd.DataFrame) -> pd.DataFrame:
             "name": c,
             "column_type": dtype,
             "column_format": Date_Time_format,
-            "concept_type": "",
+            "concept_role": "",
             "concept": "",
             "concept_uri": "",
             "unit_symbol": "",
@@ -1010,7 +1010,7 @@ def _build_metadata_summary_df(metadata_df: pd.DataFrame) -> pd.DataFrame:
         "column_format",
         "codelist_annotation",
         "codelist_details",
-        "concept_type",
+        "concept_role",
         "concept",
         "concept_uri",
         "unit_symbol",
@@ -1281,7 +1281,7 @@ def _csvw_table_to_metadata_df(table: dict[str, Any], fallback_name: str) -> pd.
         return pd.DataFrame()
 
     df = pd.DataFrame(rows)
-    for col in ["column_type", "column_format", "concept_type", "concept", "concept_uri", "unit_symbol", "unit_uri", "quantity_kind_uri", "method", "method_uri", "description", "fk_target"]:
+    for col in ["column_type", "column_format", "concept_role", "concept", "concept_uri", "unit_symbol", "unit_uri", "quantity_kind_uri", "method", "method_uri", "description", "fk_target"]:
         if col not in df.columns:
             df[col] = ""
     return df
@@ -1365,7 +1365,7 @@ def _parse_metadata_csv_bytes(raw: bytes, source_filename: str, show_errors: boo
     normalized.columns = [str(c).strip() for c in normalized.columns]
     normalized = normalized.rename(columns={c: _canonicalize_metadata_column_name(c) for c in normalized.columns})
 
-    for col in ["column_type", "column_format", "concept_type", "concept", "concept_uri", "unit_symbol", "unit_uri", "quantity_kind_uri", "method", "method_uri", "description"]:
+    for col in ["column_type", "column_format", "concept_role", "concept", "concept_uri", "unit_symbol", "unit_uri", "quantity_kind_uri", "method", "method_uri", "description"]:
         if col not in normalized.columns:
             normalized[col] = ""
 

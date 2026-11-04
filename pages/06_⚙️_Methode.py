@@ -353,8 +353,8 @@ for tab, table_key in zip(tabs, tab_labels):
 		table_meta_df = st.session_state[meta_key].get(table_key, pd.DataFrame())
 		ordered_meta_names = table_meta_df["name"].tolist() if "name" in table_meta_df.columns else []
 		excluded_names: set[str] = set()
-		if not table_meta_df.empty and {"name", "concept_type"}.issubset(table_meta_df.columns):
-			element_values = table_meta_df["concept_type"].astype(str).str.strip()
+		if not table_meta_df.empty and {"name", "concept_role"}.issubset(table_meta_df.columns):
+			element_values = table_meta_df["concept_role"].astype(str).str.strip()
 			# Before concept annotation, no column has the sosa:Property label. In
 			# that state retain every column so manual method entry is still possible.
 			if element_values.isin(_INCLUDE_ELEMENTS).any():
@@ -578,7 +578,7 @@ for _tbl_key, _review_df in st.session_state["method_review_tables"].items():
 	if "method_column" not in _review_df.columns:
 		continue
 	_meta_df = st.session_state[meta_key].get(_tbl_key)
-	if _meta_df is None or "concept_type" not in _meta_df.columns:
+	if _meta_df is None or "concept_role" not in _meta_df.columns:
 		continue
 	for _, _rev_row in _review_df.iterrows():
 		_method_col_val = _to_text(_rev_row.get("method_column", "")).strip()
@@ -586,7 +586,7 @@ for _tbl_key, _review_df in st.session_state["method_review_tables"].items():
 			continue
 		_mask = _series_to_stripped_text(_meta_df["name"]) == _method_col_val
 		if _mask.any():
-			_meta_df.loc[_mask, "concept_type"] = "sosa:Procedure"
+			_meta_df.loc[_mask, "concept_role"] = "sosa:Procedure"
 	st.session_state[meta_key][_tbl_key] = _meta_df
 
 

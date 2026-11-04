@@ -81,7 +81,7 @@ for table_name, df in meta_dict.items():
                 "column_type": str(row.get("column_type", "")).lower(),
                 "name": col_name.lower(),
                 "description": str(row.get("description", "")).lower(),
-                "concept_type": str(row.get("concept_type", "")).strip(),
+                "concept_role": str(row.get("concept_role", "")).strip(),
             }
     _table_columns[table_name] = cols
 
@@ -284,7 +284,7 @@ def _bucket_from_concept(concept: str | None) -> str | None:
 def _preferred_bucket_for_column(tbl: str, col_name: str) -> str:
     """Prefer preloaded concept metadata when available; otherwise use heuristics."""
     info = _col_meta.get(tbl, {}).get(col_name, {})
-    concept_bucket = _bucket_from_concept(info.get("concept_type"))
+    concept_bucket = _bucket_from_concept(info.get("concept_role"))
     if concept_bucket:
         return concept_bucket
     return _guess_bucket(info)
@@ -866,7 +866,7 @@ for tab, tbl in zip(_tabs, tab_labels):
 
         # --- getting information in session state ---
 
-        # Write bucket assignments into the 'concept_type' column of metadata_df.
+        # Write bucket assignments into the 'concept_role' column of metadata_df.
         meta_df = st.session_state[meta_key][tbl]
         col_to_uri = {}
         for bucket, bucket_cols in tbl_buckets.items():
@@ -886,10 +886,10 @@ for tab, tbl in zip(_tabs, tab_labels):
         for col in tbl_buckets.get("Unsorted", []):
             col_to_uri[col] = ""
 
-        existing_concepts_type = meta_df["concept_type"].astype(str).str.strip()
+        existing_concepts_type = meta_df["concept_role"].astype(str).str.strip()
         mapped_concepts = meta_df["name"].map(col_to_uri)
-        meta_df["concept_type"] = mapped_concepts.fillna(existing_concepts_type)
-        meta_df["concept_type"] = meta_df["concept_type"].astype(str).str.strip()
+        meta_df["concept_role"] = mapped_concepts.fillna(existing_concepts_type)
+        meta_df["concept_role"] = meta_df["concept_role"].astype(str).str.strip()
 
         # Persist selected FOI classes to metadata concept/concept_uri.
         if "foi_types" not in st.session_state:

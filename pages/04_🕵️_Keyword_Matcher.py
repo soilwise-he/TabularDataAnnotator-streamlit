@@ -843,10 +843,10 @@ else:
             _clear_vocab_widget_state_for_table(key)
 
             meta_df_for_matching = meta_df
-            if "concept_type" in meta_df.columns:
+            if "concept_role" in meta_df.columns:
                 # Skip excluded role types only when a concept is already present.
-                concept_type_values = meta_df["concept_type"].fillna("").astype(str).str.strip()
-                in_excluded_type = concept_type_values.isin(_EXCLUDED_ELEMENTS)
+                concept_role_values = meta_df["concept_role"].fillna("").astype(str).str.strip()
+                in_excluded_type = concept_role_values.isin(_EXCLUDED_ELEMENTS)
 
                 concept_values = meta_df.get("concept", pd.Series("", index=meta_df.index)).fillna("").astype(str).str.strip()
                 concept_uri_values = meta_df.get("concept_uri", pd.Series("", index=meta_df.index)).fillna("").astype(str).str.strip()
