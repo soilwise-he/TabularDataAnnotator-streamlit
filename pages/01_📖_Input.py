@@ -21,9 +21,14 @@ import csv
 from ui.blocks import add_Soilwise_contact_sidebar,add_Soilwise_logo, add_clear_cache_button
 from util.metadata import (
     METADATA_EXPORT_FILENAME_SUFFIX,
+    apply_data_editor_updates,
     apply_new_metadata_info,
     build_filename_match_tokens,
+    build_regex_group_metadata_rows,
+    evaluate_regex_format,
+    is_regex_pattern,
     normalize_metadata_columns,
+    should_validate_regex_for_column_type,
 )
 
 import html
@@ -903,6 +908,96 @@ def _build_datatype_editor_df(metadata_df: pd.DataFrame) -> pd.DataFrame:
     return metadata_df[["name", "column_type", "column_format"]].copy()
 
 
+def _regex_feedback_for_column(df: pd.DataFrame, column_name: str, pattern: str) -> dict[str, Any]:
+    if not column_name or not pattern:
+        return {"visible": False, "result": {}}
+
+    if not is_regex_pattern(pattern):
+        return {
+            "visible": True,
+            "result": {
+                "valid": False,
+                "message": f"Invalid regex for '{column_name}': {pattern}",
+                "matched": 0,
+                "failed": 0,
+                "coverage": 0.0,
+                "groups": [],
+            },
+        }
+
+    series = df[column_name].dropna().astype(str).str.strip()
+    series = series[series != ""]
+
+    return {
+        "visible": True,
+        "result": evaluate_regex_format(pattern, series.tolist()[:50], sample_limit=50),
+    }
+
+
+def _regex_group_editor_df(
+    metadata_df: pd.DataFrame,
+    column_name: str,
+    pattern: str,
+    source_values: Sequence[Any] | None = None,
+) -> pd.DataFrame:
+    if not column_name or not pattern:
+        return pd.DataFrame(columns=["name", "column_type", "column_format"])
+
+    rows = build_regex_group_metadata_rows(
+        pattern,
+        column_name,
+        base_row={col: "" for col in metadata_df.columns},
+        source_values=list(source_values or []),
+    )
+    if not rows:
+        return pd.DataFrame(columns=["name", "column_type", "column_format"])
+
+    derived_df = pd.DataFrame(rows)
+    if "name" not in derived_df.columns:
+        return pd.DataFrame(columns=["name", "column_type", "column_format"])
+
+    existing = metadata_df[metadata_df["name"].astype(str).str.startswith(f"{column_name}.$")].copy()
+    if not existing.empty:
+        for col in ["name", "column_type", "column_format"]:
+            if col not in existing.columns:
+                existing[col] = ""
+        existing = existing[["name", "column_type", "column_format"]]
+        existing_indexed = existing.set_index("name")
+        for idx, row in derived_df[["name", "column_type", "column_format"]].iterrows():
+            name = str(row["name"])
+            if name in existing_indexed.index:
+                row_values = existing_indexed.loc[name]
+                derived_df.at[idx, "column_type"] = row_values.get("column_type", "")
+                derived_df.at[idx, "column_format"] = row_values.get("column_format", "")
+
+    return derived_df[["name", "column_type", "column_format"]].copy()
+
+
+def _merge_regex_group_rows(metadata_df: pd.DataFrame, group_df: pd.DataFrame, source_column_name: str) -> pd.DataFrame:
+    if group_df.empty:
+        return metadata_df
+
+    merged = metadata_df.copy()
+    group_names = set(str(name).strip() for name in group_df["name"].astype(str) if str(name).strip())
+    if not group_names:
+        return metadata_df
+
+    prefix = f"{str(source_column_name).strip()}.$"
+    merged = merged[~merged["name"].astype(str).str.startswith(prefix)].copy()
+
+    for _, row in group_df.iterrows():
+        name = str(row.get("name") or "").strip()
+        if not name:
+            continue
+
+        record = {col: "" for col in merged.columns}
+        for col in ["name", "column_type", "column_format"]:
+            record[col] = row.get(col, "")
+        merged = pd.concat([merged, pd.DataFrame([record])], ignore_index=True)
+
+    return merged
+
+
 def _build_metadata_summary_df(metadata_df: pd.DataFrame) -> pd.DataFrame:
     summary_df = _ensure_codelist_metadata_columns(metadata_df)
     codelist_summaries = summary_df.apply(_summarize_codelist_metadata_row, axis=1, result_type="expand")
@@ -931,17 +1026,14 @@ def _build_metadata_summary_df(metadata_df: pd.DataFrame) -> pd.DataFrame:
 
 
 def _datatype_editor_widget_key(table_key: str, metadata_df: pd.DataFrame) -> str:
-    signature_columns = [
-        "name",
-        "column_type",
-        "column_format",
-        "codelist_annotation_mode",
-        "codelist_uri",
-        "codelist_items",
-    ]
-    signature_df = metadata_df[[column for column in signature_columns if column in metadata_df.columns]].fillna("")
-    signature = hashlib.sha256(signature_df.to_json(orient="records", force_ascii=False).encode("utf-8")).hexdigest()[:12]
-    return f"editor_{table_key}_{signature}"
+    """Use a stable editor key so a first edit is not lost on the next rerun.
+
+    The key must not depend on the current metadata contents; otherwise the widget
+    is recreated after every edit and the previous change appears to be ignored until
+    the next interaction.
+    """
+    del metadata_df
+    return f"editor_{table_key}_datatype"
 
 @st.cache_data()
 def read_csvBytes_with_sniffer(raw:bytes) -> pd.DataFrame:
@@ -2267,36 +2359,120 @@ if tabular_dict:
 
 
             st.markdown("#### Datatype")
-            st.caption("Change the datatype and date format as needed.")
+            st.caption(
+                "Format hints: use standard date/time patterns for temporal columns, and a regex only for non-date text patterns such as codes or identifiers."
+            )
 
-            
-            original_metadata_df = _ensure_codelist_metadata_columns(st.session_state[meta_key][key])
-            st.session_state[meta_key][key] = original_metadata_df
-            datatype_editor_df = _build_datatype_editor_df(original_metadata_df)
-            datatype_editor_key = _datatype_editor_widget_key(key, original_metadata_df)
-            edited_df = st.data_editor(
-                            datatype_editor_df,
-                            width='stretch',
-                            key=datatype_editor_key,
-                            hide_index=True,
-                            disabled=["name"],
-                            column_config={
-                                "column_type": st.column_config.SelectboxColumn(
-                                    options=DATA_TYPE_OPTIONS,
-                                ),
-                            }, 
+            current_metadata_df = _ensure_codelist_metadata_columns(st.session_state[meta_key][key]).copy()
+            datatype_editor_df = current_metadata_df[["name", "column_type", "column_format"]].copy()
+            edited_datatype_df = st.data_editor(
+                datatype_editor_df,
+                width='stretch',
+                key=f"editor_{key}_datatype",
+                hide_index=True,
+                disabled=["name"],
+                column_config={
+                    "column_type": st.column_config.SelectboxColumn(
+                        options=DATA_TYPE_OPTIONS,
+                    ),
+                    "column_format": st.column_config.TextColumn(
+                        "column_format",
+                        help="For temporal columns, use a standard iso-date/time format (for example %Y-%m-%d or ISO 8601). For non-date text columns, you may enter a regex like ^[A-Z]{2}-\\d{4}$ to split microencodings for better annotations.",
+                    ),
+                },
+            )
+
+            if not edited_datatype_df.equals(datatype_editor_df):
+                updated_metadata_df = apply_data_editor_updates(
+                    current_metadata_df,
+                    edited_datatype_df,
+                    ["column_type", "column_format"],
+                )
+                st.session_state[meta_key][key] = updated_metadata_df.copy()
+            else:
+                st.session_state[meta_key][key] = current_metadata_df.copy()
+
+            metadata_df_current = _ensure_codelist_metadata_columns(st.session_state[meta_key][key]).copy()
+
+            regex_feedback_rows = []
+            for _, row in metadata_df_current[["name", "column_type", "column_format"]].dropna(subset=["name"]).iterrows():
+                column_name = str(row.get("name") or "").strip()
+                column_type = str(row.get("column_type") or "").strip()
+                pattern = str(row.get("column_format") or "").strip()
+                if not column_name or not pattern or column_name not in df.columns:
+                    continue
+                if not should_validate_regex_for_column_type(column_type):
+                    continue
+
+                feedback = _regex_feedback_for_column(df, column_name, pattern)
+                if not feedback["visible"]:
+                    continue
+
+                result = feedback["result"]
+                if not result.get("valid"):
+                    st.warning(result["message"])
+                    continue
+
+                total = result["matched"] + result["failed"]
+                if total:
+                    coverage = result["coverage"]
+                    if coverage < 0.9:
+                        st.markdown(f"**Column_format for `{column_name}`**")
+                        st.warning(
+                            f"Regex for '{column_name}' matched {result['matched']}/{total} sampled values "
+                            f"({coverage:.0%} coverage). Consider adjusting the regex to improve coverage."
+                        )
+  
+
+
+                try:
+                    compiled_regex = re.compile(pattern)
+                except re.error:
+                    compiled_regex = None
+
+                if result.get("valid") and compiled_regex and compiled_regex.groups:
+                    source_values = df[column_name].dropna().astype(str).str.strip().tolist()
+                    derived_group_df = _regex_group_editor_df(
+                        metadata_df_current,
+                        column_name,
+                        pattern,
+                        source_values=source_values,
+                    )
+                    if not derived_group_df.empty:
+                        st.markdown(f"**Column_format groups for `{column_name}`**")
+                        st.caption("Each capture group becomes a derived column. Set its datatype and format below to annotate the extracted values.")
+
+                        unique_groups = list({tuple(v) for v in result["groups"] if v})
+                        if unique_groups:
+                            max_group_count = max(len(values) for values in unique_groups)
+                            group_header = " | ".join(f"${idx}" for idx in range(1, max_group_count + 1))
+                            group_examples = ";  \n".join(
+                                " | ".join(values) for values in unique_groups[:5]
+                            )
+                            group_preview = f"  \n**{group_header}**  \n {group_examples}"
+                        else:
+                            group_preview = "no capture groups"
+                        st.caption(
+                            f"Regex check for **'{column_name}'**: {result['matched']} sample values matched; groups: {group_preview}"
                         )
 
-            if not edited_df.equals(datatype_editor_df):
-                # A data-editor change already causes Streamlit to rerun the script.
-                # Triggering another rerun here can repeatedly replay retained editor
-                # state after a different table has been discarded.
-                updated_metadata_df = original_metadata_df.copy()
-                for column in ["column_type", "column_format"]:
-                    updated_metadata_df[column] = edited_df[column].values
-                st.session_state[meta_key][key] = updated_metadata_df
+                        group_editor_key = f"regex_group_editor_{key}_{column_name}"
+                        edited_group_df = st.data_editor(
+                            derived_group_df,
+                            width="stretch",
+                            key=group_editor_key,
+                            disabled=["name"],
+                            hide_index=True,
+                            column_config={
+                                "name": st.column_config.TextColumn("name"),
+                                "column_type": st.column_config.SelectboxColumn("column_type", options=DATA_TYPE_OPTIONS),
+                                "column_format": st.column_config.TextColumn("column_format"),
+                            },
+                        )
+                        if not edited_group_df.equals(derived_group_df):
+                            metadata_df_current = _merge_regex_group_rows(metadata_df_current, edited_group_df, column_name)
+                            st.session_state[meta_key][key] = metadata_df_current.copy()
 
-            metadata_df_current = _ensure_codelist_metadata_columns(st.session_state[meta_key][key])
             codelist_rows = metadata_df_current[
                 metadata_df_current["column_type"].fillna("").astype(str).str.strip().str.lower() == "codelist"
             ]
