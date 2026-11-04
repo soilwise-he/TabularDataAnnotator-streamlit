@@ -2,6 +2,7 @@ from cProfile import label
 import re
 import os
 from datetime import date, datetime, timedelta
+from pathlib import Path
 import requests
 import pandas as pd
 import streamlit as st
@@ -172,6 +173,44 @@ def _secret_or_env(secret_group: str, secret_name: str, env_names: list[str]) ->
 
 
 @st.cache_data(show_spinner=False)
+def _load_foi_concepts() -> list[dict[str, str | list[str]]]:
+    """Load configurable FOI class concepts for the deepdive selector."""
+    profile_file = Path(__file__).resolve().parents[1] / "data" / "domain_profiles" / "soil_observation" / "foi_concepts.json"
+    fallback = [{
+        "tag": "feature_of_interest",
+        "label": "FeatureOfInterest",
+        "concept_uri": "sosa:FeatureOfInterest",
+        "description": "Default FOI concept.",
+        "aliases": [],
+    }]
+    try:
+        payload = json.loads(profile_file.read_text(encoding="utf-8"))
+        concepts = payload.get("concepts", [])
+        if isinstance(concepts, list) and concepts:
+            normalized = []
+            for concept in concepts:
+                if not isinstance(concept, dict):
+                    continue
+                tag = str(concept.get("tag", "")).strip()
+                label = str(concept.get("label", "")).strip()
+                concept_uri = str(concept.get("concept_uri", "")).strip()
+                if not tag or not label or not concept_uri:
+                    continue
+                normalized.append({
+                    "tag": tag,
+                    "label": label,
+                    "concept_uri": concept_uri,
+                    "description": str(concept.get("description", "")).strip(),
+                    "aliases": concept.get("aliases", []),
+                })
+            if normalized:
+                return normalized
+    except Exception:
+        pass
+    return fallback
+
+
+@st.cache_data(show_spinner=False)
 def _check_epsg(code: int, api_key: str) -> tuple[bool | None, str]:
     """Validate an EPSG code via the MapTiler Coordinates API.
 
@@ -226,6 +265,12 @@ _SPATIAL_ROLE_TO_PROPERTY = {
 _URI_TO_BUCKET = {uri: bucket for bucket, uri in _BUCKET_TO_URI.items()}
 for temporal_uri in ["sosa:phenomenonTime", "sosa:resultTime"]:
     _URI_TO_BUCKET[temporal_uri] = "Temporal"
+
+_FOI_CONCEPTS = _load_foi_concepts()
+_FOI_BY_TAG = {entry["tag"]: entry for entry in _FOI_CONCEPTS}
+_FOI_BY_URI = {entry["concept_uri"]: entry for entry in _FOI_CONCEPTS}
+_FOI_TAGS = list(_FOI_BY_TAG.keys())
+_FOI_NONE_OPTION = "__none__"
 
 
 def _bucket_from_concept(concept: str | None) -> str | None:
@@ -375,8 +420,10 @@ for tab, tbl in zip(_tabs, tab_labels):
 
 
         # Data preview for the current table
-        with st.expander(f"Table: {tbl}", expanded=False):
-            st.dataframe(st.session_state["tabular_data_dict_preview"][tbl], width='stretch')
+        preview_map = st.session_state.get("tabular_data_dict_preview")
+        if isinstance(preview_map, dict) and tbl in preview_map:
+            with st.expander(f"Table: {tbl}", expanded=False):
+                st.dataframe(st.session_state["tabular_data_dict_preview"][tbl], width='stretch')
 
         sorted_items = sort_items(
             items,
@@ -394,6 +441,61 @@ for tab, tbl in zip(_tabs, tab_labels):
             if new_buckets != tbl_buckets:
                 st.session_state["column_buckets"][tbl] = new_buckets
                 st.rerun()
+
+        # --- Feature of Interest class selection ---
+        foi_cols = tbl_buckets.get("Feature of Interest (FOI) - ID", [])
+        with st.expander("Deepdive Feature of Interest Classes", expanded=True):
+            if "foi_deepdive" not in st.session_state:
+                st.session_state["foi_deepdive"] = {}
+            if tbl not in st.session_state["foi_deepdive"]:
+                st.session_state["foi_deepdive"][tbl] = {}
+
+            # Remove stale entries when columns move out of FOI bucket.
+            st.session_state["foi_deepdive"][tbl] = {
+                c: v for c, v in st.session_state["foi_deepdive"][tbl].items() if c in foi_cols
+            }
+
+            if foi_cols:
+                st.caption("For each Feature of Interest ID column, select the matching FOI class.")
+                for fcol in foi_cols:
+                    current_tag = st.session_state["foi_deepdive"][tbl].get(fcol)
+                    if current_tag not in _FOI_BY_TAG:
+                        _existing_uri_series = st.session_state["metadata_df"][tbl].loc[
+                            st.session_state["metadata_df"][tbl]["name"] == fcol,
+                            "concept_uri",
+                        ]
+                        _existing_uri = ""
+                        if not _existing_uri_series.empty:
+                            _existing_uri = str(_existing_uri_series.iloc[0]).strip()
+                        current_tag = _FOI_BY_URI.get(_existing_uri, {}).get("tag", _FOI_TAGS[0])
+
+                    description_fcol = st.session_state["metadata_df"][tbl][st.session_state["metadata_df"][tbl]["name"] == fcol]["description"].iloc[0]
+                    desc = "-> " + description_fcol if description_fcol else ""
+                    st.markdown(
+                        f"**{fcol}**"
+                        + (f"<br><span style='font-size:0.8em;opacity:0.6;'>{desc}</span>" if desc else ""),
+                        unsafe_allow_html=True,
+                    )
+                    selected_tag = st.selectbox(
+                        f"FOI class for {fcol}",
+                        options=[_FOI_NONE_OPTION] + _FOI_TAGS,
+                        index=([_FOI_NONE_OPTION] + _FOI_TAGS).index(current_tag) if current_tag in _FOI_TAGS else 0,
+                        format_func=lambda tag: "No class (let matcher decide)" if tag == _FOI_NONE_OPTION else _FOI_BY_TAG[tag]["label"],
+                        key=f"foi_class_{tbl}_{fcol}",
+                    )
+                    st.session_state["foi_deepdive"][tbl][fcol] = selected_tag
+
+                    if selected_tag == _FOI_NONE_OPTION:
+                        st.caption("FOI class left unassigned. A matcher can assign it later.")
+                    else:
+                        selected_entry = _FOI_BY_TAG[selected_tag]
+                        if selected_entry.get("description"):
+                            st.caption(selected_entry["description"])
+                        selected_uri = str(selected_entry.get("concept_uri", "")).strip()
+                        if selected_uri:
+                            st.caption(f"URI: {selected_uri}")
+            else:
+                st.info("No FOI ID columns selected. Drag columns into the 'Feature of Interest (FOI) - ID' bucket to classify them.", icon="ℹ️")
 
 
 
@@ -788,6 +890,35 @@ for tab, tbl in zip(_tabs, tab_labels):
         mapped_concepts = meta_df["name"].map(col_to_uri)
         meta_df["concept_type"] = mapped_concepts.fillna(existing_concepts_type)
         meta_df["concept_type"] = meta_df["concept_type"].astype(str).str.strip()
+
+        # Persist selected FOI classes to metadata concept/concept_uri.
+        if "foi_types" not in st.session_state:
+            st.session_state["foi_types"] = {}
+        foi_tag_by_col = {
+            col: st.session_state.get("foi_deepdive", {}).get(tbl, {}).get(col)
+            for col in tbl_buckets.get("Feature of Interest (FOI) - ID", [])
+        }
+        st.session_state["foi_types"][tbl] = {
+            col: tag for col, tag in foi_tag_by_col.items() if tag in _FOI_BY_TAG
+        }
+
+        mapped_foi_tags = meta_df["name"].map(foi_tag_by_col)
+        foi_mask = mapped_foi_tags.isin(_FOI_TAGS)
+        if foi_mask.any():
+            mapped_foi_labels = mapped_foi_tags.map(lambda tag: _FOI_BY_TAG.get(tag, {}).get("label", ""))
+            mapped_foi_uris = mapped_foi_tags.map(lambda tag: _FOI_BY_TAG.get(tag, {}).get("concept_uri", ""))
+
+            meta_df.loc[foi_mask, "concept"] = mapped_foi_labels.loc[foi_mask].astype(str).str.strip()
+            meta_df.loc[foi_mask, "concept_uri"] = mapped_foi_uris.loc[foi_mask].astype(str).str.strip()
+
+            meta_df["concept"] = meta_df["concept"].astype(str).str.strip()
+            meta_df["concept_uri"] = meta_df["concept_uri"].astype(str).str.strip()
+
+        # Explicit opt-out clears FOI class concept fields so matcher can fill later.
+        foi_none_mask = mapped_foi_tags.eq(_FOI_NONE_OPTION)
+        if foi_none_mask.any():
+            meta_df.loc[foi_none_mask, "concept"] = ""
+            meta_df.loc[foi_none_mask, "concept_uri"] = ""
 
         # Persist selected spatial roles and map them to semantic geo properties.
         if "spatial_types" not in st.session_state:

@@ -836,7 +836,7 @@ else:
     if st.button("Find Vocabulary Terms In Thesaury"):
 
         # _EXCLUDED_ELEMENTS = {"sosa:FeatureOfInterest", "schema:Property", "geo:Feature", "sosa:phenomenonTime", "sosa:resultTime"}
-        _EXCLUDED_ELEMENTS = {"geo:Feature", "sosa:phenomenonTime", "sosa:resultTime"}
+        _EXCLUDED_ELEMENTS = {"sosa:FeatureOfInterest","geo:Feature", "sosa:phenomenonTime", "sosa:resultTime"}
 
         for key, meta_df in meta_dict.items():
             # Force a clean rebuild of tab state for this table on every new run.
