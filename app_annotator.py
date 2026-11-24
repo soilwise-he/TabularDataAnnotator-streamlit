@@ -76,6 +76,18 @@ Let’s make soil data more reusable — **step by step**.
 st.markdown("""---""")
 st.success("👉 Get started by going to the next page (in the sidebar) and uploading your dataset or selecting an annotation workflow.")
 
+st.space("large")
+st.space("large")
+st.caption("""
+---
+
+## 🇪🇺 About this Project
+
+This work has been initiated as part of the [**Soilwise-he**](https://soilwise-he.eu/) project. The project receives funding from the **European Union's HORIZON Innovation Actions 2022** under grant agreement No. **101112838**.
+
+*Views and opinions expressed are however those of the author(s) only and do not necessarily reflect those of the European Union or Research Executive Agency. Neither the European Union nor the granting authority can be held responsible for them.*
+""")
+
 
 
 

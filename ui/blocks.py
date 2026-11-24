@@ -41,6 +41,21 @@ If you’d like to discuss the functionalities, share your experiences, or explo
                 """,
                 unsafe_allow_html=True,
             )
+
+
+    add_EU_badge_sidebar()
+
+
+def add_EU_badge_sidebar():
+    """Add EU funding badge to sidebar footer. Used across all pages."""
+    
+    with st.sidebar:
+        st.space("large")
+        st.divider()
+        st.image('Logo/EU_Funded.png', width='stretch')
+
+
+        
 def add_Soilwise_logo():
     st.logo(
     'Logo/SWlogocolor.svg',
