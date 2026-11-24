@@ -81,9 +81,7 @@ SESSION_RESET_KEYS = [
     "_linked_obs_filename",
     "imported_metadata_by_filename",
     "imported_metadata_by_filename_remote",
-
 ]
-
 
 SESSION_RESET_PREFIXES = [
     "editor_",
@@ -307,30 +305,6 @@ def resolve_github_input_to_file_urls(
                     stack.append(entry_path)
 
     return resolved_files
-
-# CODELIST_MINIMUM_VALUES = 3
-# CODELIST_MAX_DISTINCT_VALUES = 100
-# CODELIST_MAX_UNIQUE_RATIO = 0.75
-
-
-# def _is_likely_codelist(values: list[str]) -> bool:
-#     """Return whether repeated string values are likely controlled vocabulary terms.
-
-#     A codelist needs at least two repeated values.  The absolute cardinality cap
-#     prevents large identifier domains from being classified as codelists, while
-#     the unique-value ratio keeps short free-text samples as strings.
-#     """
-#     len(values) #DEBUG
-#     if len(values) < CODELIST_MINIMUM_VALUES:
-#         return False
-
-#     distinct_count = len(set(values))
-#     distinct_count # DEBUG
-#     if not 2 <= distinct_count <= CODELIST_MAX_DISTINCT_VALUES:
-#         return False
-
-#     distinct_count / len(values) 
-#     return distinct_count / len(values) <= CODELIST_MAX_UNIQUE_RATIO
 
 
 def _is_likely_codelist(values_list: list[str]) -> bool:
@@ -971,31 +945,6 @@ def _regex_group_editor_df(
                 derived_df.at[idx, "column_format"] = row_values.get("column_format", "")
 
     return derived_df[["name", "column_type", "column_format"]].copy()
-
-
-def _merge_regex_group_rows(metadata_df: pd.DataFrame, group_df: pd.DataFrame, source_column_name: str) -> pd.DataFrame:
-    if group_df.empty:
-        return metadata_df
-
-    merged = metadata_df.copy()
-    group_names = set(str(name).strip() for name in group_df["name"].astype(str) if str(name).strip())
-    if not group_names:
-        return metadata_df
-
-    prefix = f"{str(source_column_name).strip()}.$"
-    merged = merged[~merged["name"].astype(str).str.startswith(prefix)].copy()
-
-    for _, row in group_df.iterrows():
-        name = str(row.get("name") or "").strip()
-        if not name:
-            continue
-
-        record = {col: "" for col in merged.columns}
-        for col in ["name", "column_type", "column_format"]:
-            record[col] = row.get(col, "")
-        merged = pd.concat([merged, pd.DataFrame([record])], ignore_index=True)
-
-    return merged
 
 
 def _build_metadata_summary_df(metadata_df: pd.DataFrame) -> pd.DataFrame:
@@ -2214,7 +2163,8 @@ if tabular_dict:
             move_toggle_key = f"move_to_context_{key}"
 
             discard_table = st.toggle(
-                "Discard this table, it doesn't contain tabular data to be annotated",
+                "Discard this table; it doesn't contain tabular data to be annotated",
+                help = "Use this toggle if the table is not relevant for annotation. It won't be considered in further processing.",
                 key=discard_toggle_key,
             )
             if not discard_table:
@@ -2262,20 +2212,18 @@ if tabular_dict:
                         and getattr(f, "name", None) == context_name
                     )
                 ]
-            
-            
-
 
 
             meta_key = f"metadata_df"
             if meta_key not in st.session_state:
                 st.session_state[meta_key] = {}
 
-
             if key not in st.session_state[meta_key]: 
                 st.session_state[meta_key][key] = build_metadata_df_from_df(df)
 
             imported_metadata_by_filename = st.session_state.get("imported_metadata_by_filename", {})
+            import_signature_key = f"editor_import_signature_{key}"
+            import_signature = None
             if imported_metadata_by_filename:
                 matched_import_rows = []
                 table_filename = str(st.session_state.get("filename_dict", {}).get(key, key))
@@ -2306,11 +2254,21 @@ if tabular_dict:
                         )
                     ].copy()
                     if not imported_match_rows.empty:
+                        import_signature = hashlib.sha256(
+                            imported_match_rows.to_json(orient="split", date_format="iso").encode("utf-8")
+                        ).hexdigest()
+                    if import_signature and st.session_state.get(import_signature_key) != import_signature:
                         st.session_state[meta_key][key] = apply_new_metadata_info(
                             {key: imported_match_rows},
                             {key: st.session_state[meta_key][key]},
                             overwrite='yes',
                         )[key]
+                        st.session_state[import_signature_key] = import_signature
+                        st.session_state.pop(f"editor_baseline_{key}_datatype", None)
+                        st.session_state.pop(f"editor_{key}_datatype_v2", None)
+
+            if import_signature is None:
+                st.session_state.pop(import_signature_key, None)
 
             if key not in st.session_state["primary_keys_guess"]:
                 st.session_state["primary_keys_guess"][key] = pick_primary_key(
@@ -2363,12 +2321,20 @@ if tabular_dict:
                 "Format hints: use standard date/time patterns for temporal columns, and a regex only for non-date text patterns such as codes or identifiers."
             )
 
-            current_metadata_df = _ensure_codelist_metadata_columns(st.session_state[meta_key][key]).copy()
-            datatype_editor_df = current_metadata_df[["name", "column_type", "column_format"]].copy()
+            
+            current_metadata_df = _ensure_codelist_metadata_columns(st.session_state[meta_key][key])
+
+            datatype_widget_key = f"editor_{key}_datatype_v2"
+            datatype_baseline_key = f"editor_baseline_{key}_datatype"
+            if datatype_widget_key not in st.session_state or datatype_baseline_key not in st.session_state:
+                source_rows = current_metadata_df[current_metadata_df["name"].isin(df.columns)]
+                st.session_state[datatype_baseline_key] = _build_datatype_editor_df(source_rows)
+
+            
             edited_datatype_df = st.data_editor(
-                datatype_editor_df,
+                st.session_state[datatype_baseline_key],
                 width='stretch',
-                key=f"editor_{key}_datatype",
+                key=datatype_widget_key,
                 hide_index=True,
                 disabled=["name"],
                 column_config={
@@ -2381,28 +2347,26 @@ if tabular_dict:
                     ),
                 },
             )
+            metadata_df_current = current_metadata_df.copy()
+            for _, edited_row in edited_datatype_df.iterrows():
+                row_mask = metadata_df_current["name"] == edited_row["name"]
+                for column in ("column_type", "column_format"):
+                    metadata_df_current.loc[row_mask, column] = edited_row[column]
+            st.session_state[meta_key][key] = metadata_df_current.copy()
 
-            if not edited_datatype_df.equals(datatype_editor_df):
-                updated_metadata_df = apply_data_editor_updates(
-                    current_metadata_df,
-                    edited_datatype_df,
-                    ["column_type", "column_format"],
-                )
-                st.session_state[meta_key][key] = updated_metadata_df.copy()
-            else:
-                st.session_state[meta_key][key] = current_metadata_df.copy()
-
-            metadata_df_current = _ensure_codelist_metadata_columns(st.session_state[meta_key][key]).copy()
-
+            # Feedback block for regex validation
             regex_feedback_rows = []
             for _, row in metadata_df_current[["name", "column_type", "column_format"]].dropna(subset=["name"]).iterrows():
                 column_name = str(row.get("name") or "").strip()
                 column_type = str(row.get("column_type") or "").strip()
                 pattern = str(row.get("column_format") or "").strip()
+
+
                 if not column_name or not pattern or column_name not in df.columns:
                     continue
                 if not should_validate_regex_for_column_type(column_type):
                     continue
+
 
                 feedback = _regex_feedback_for_column(df, column_name, pattern)
                 if not feedback["visible"]:
@@ -2413,6 +2377,8 @@ if tabular_dict:
                     st.warning(result["message"])
                     continue
 
+
+                # Check regex coverage and provide feedback if below threshold
                 total = result["matched"] + result["failed"]
                 if total:
                     coverage = result["coverage"]
@@ -2430,6 +2396,7 @@ if tabular_dict:
                 except re.error:
                     compiled_regex = None
 
+                # If regex is valid and has capture groups, prepare for group extraction display
                 if result.get("valid") and compiled_regex and compiled_regex.groups:
                     source_values = df[column_name].dropna().astype(str).str.strip().tolist()
                     derived_group_df = _regex_group_editor_df(
@@ -2442,23 +2409,34 @@ if tabular_dict:
                         st.markdown(f"**Column_format groups for `{column_name}`**")
                         st.caption("Each capture group becomes a derived column. Set its datatype and format below to annotate the extracted values.")
 
-                        unique_groups = list({tuple(v) for v in result["groups"] if v})
-                        if unique_groups:
-                            max_group_count = max(len(values) for values in unique_groups)
-                            group_header = " | ".join(f"${idx}" for idx in range(1, max_group_count + 1))
-                            group_examples = ";  \n".join(
-                                " | ".join(values) for values in unique_groups[:5]
+                        unique_groups = list(dict.fromkeys(tuple(values) for values in result["groups"] if values))
+                        container = st.container(border=True)
+                        with container:
+                            st.caption(
+                                f"Regex check for **'{column_name}'**: {result['matched']} sample values matched; groups:"
                             )
-                            group_preview = f"  \n**{group_header}**  \n {group_examples}"
-                        else:
-                            group_preview = "no capture groups"
-                        st.caption(
-                            f"Regex check for **'{column_name}'**: {result['matched']} sample values matched; groups: {group_preview}"
-                        )
+                        with container:
+                            if unique_groups:
+                                max_group_count = max(len(values) for values in unique_groups)
+                                st.dataframe(
+                                    pd.DataFrame(
+                                        unique_groups[:5],
+                                        columns=[f"${index}" for index in range(1, max_group_count + 1)],
+                                    ),
+                                    width = "content",
+                                    hide_index=True,
+                                )
+                            else:
+                                st.caption("no capture groups")
 
-                        group_editor_key = f"regex_group_editor_{key}_{column_name}"
+                        # edit datatype of regex groups
+                        pattern_hash = hashlib.sha256(pattern.encode("utf-8")).hexdigest()
+                        group_editor_key = f"editor_regex_group_{key}_{column_name}_{pattern_hash}"
+                        group_baseline_key = f"editor_regex_group_baseline_{key}_{column_name}_{pattern_hash}"
+                        if group_editor_key not in st.session_state or group_baseline_key not in st.session_state:
+                            st.session_state[group_baseline_key] = derived_group_df.copy()
                         edited_group_df = st.data_editor(
-                            derived_group_df,
+                            st.session_state[group_baseline_key],
                             width="stretch",
                             key=group_editor_key,
                             disabled=["name"],
@@ -2469,19 +2447,23 @@ if tabular_dict:
                                 "column_format": st.column_config.TextColumn("column_format"),
                             },
                         )
-                        if not edited_group_df.equals(derived_group_df):
-                            metadata_df_current = _merge_regex_group_rows(metadata_df_current, edited_group_df, column_name)
-                            st.session_state[meta_key][key] = metadata_df_current.copy()
+                        prefix = f"{str(column_name).strip()}.$"
+                        for _, edited_row in edited_group_df.iterrows():
+                            row_mask = metadata_df_current["name"] == edited_row["name"]
+                            for column in ("column_type", "column_format"):
+                                metadata_df_current.loc[row_mask, column] = edited_row[column]
+                        st.session_state[meta_key][key] = metadata_df_current.copy()
 
             codelist_rows = metadata_df_current[
                 metadata_df_current["column_type"].fillna("").astype(str).str.strip().str.lower() == "codelist"
             ]
 
-            # TODO: BUG: still some problems with UI and codelist input persistency. Especially after deletion of information about these whole codelist URI
+            
             if not codelist_rows.empty:
                 st.markdown("#### Codelist annotation")
                 st.caption("Where feasible, add semantic annotations to codelist columns. This can be done at the codelist level (one URI) or at the individual value level. Any additional annotation is valuable and can help others better understand and reuse your data.")
 
+                # Iterate over the columns indicated as codelists
                 for _, codelist_row in codelist_rows.iterrows():
                     column_name = str(codelist_row["name"])
                     if column_name not in df.columns:
@@ -2491,7 +2473,10 @@ if tabular_dict:
                     current_codelist_row = metadata_df_current.loc[row_index].copy()
                     state_keys = _sync_codelist_form_state(key, column_name, df[column_name], current_codelist_row)
 
+                    # Display an expander for each codelist column to allow annotation
                     with st.expander(f"{column_name}", expanded=True):
+
+                        # selector between whole codelist URI and individual value annotation
                         mode_label = st.radio(
                             "How do you want to annotate this codelist?",
                             options=["Whole codelist URI", "Annotate dataset values"],
@@ -2505,7 +2490,7 @@ if tabular_dict:
                             current_uri_value = st.text_input(
                                 "Codelist URI",
                                 key=state_keys["uri_key"],
-                                placeholder="https://example.org/codelists/soil-texture",
+                                placeholder=f"https://example.org/codelists/{column_name}",
                             )
                             uri_candidate = str(current_uri_value or "").strip()
                             uri_is_valid = (not uri_candidate) or _is_valid_uri_candidate(uri_candidate)
@@ -2550,8 +2535,11 @@ if tabular_dict:
                                 st.info("This column currently has no non-empty values to annotate.")
                             else:
                                 st.caption("Provide a URI and optional description for each distinct value present in the dataset.")
+                                items_baseline_key = f"codelist_items_baseline_{state_keys['items_editor_key']}"
+                                if items_baseline_key not in st.session_state:
+                                    st.session_state[items_baseline_key] = item_rows.copy()
                                 edited_items_df = st.data_editor(
-                                    item_rows,
+                                    st.session_state[items_baseline_key],
                                     width='stretch',
                                     hide_index=True,
                                     key=state_keys["items_editor_key"],
