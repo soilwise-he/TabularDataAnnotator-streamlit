@@ -23,7 +23,7 @@ from rdflib.namespace import XSD
 from ui.blocks import add_Soilwise_logo, add_Soilwise_contact_sidebar, add_clear_cache_button
 from util.csvw_profile_api import build_csvw_from_app_metadata
 from util.metadata import (
-    build_metadata_export_filename,
+    build_combined_metadata_export,
     build_relationship_summary_from_metadata,
     normalize_metadata_columns,
     parent_column_mask,
@@ -1701,39 +1701,20 @@ filename = st.session_state.get('uploaded_filename', 'data.csv')
 
 # ==================== CSV EXPORT ====================
 st.markdown("#### 1️⃣ CSV Export")
-st.caption("Simple comma-separated values format")
-
-csv_payloads = {}
-for table_key, metadata_df in st.session_state[meta_key].items():
-    csv_buf = io.StringIO()
-    metadata_for_csv = metadata_df.drop(columns=["primary_key"], errors="ignore")
-    metadata_for_csv.to_csv(csv_buf, index=False)
-    csv_payloads[build_metadata_export_filename(table_key, fallback="table")] = csv_buf.getvalue().encode('utf-8')
+st.caption("All table metadata is combined in one CSV, identified by the table column.")
 
 fit_for_all_rows = _build_fit_for_all_export_rows()
+combined_metadata = build_combined_metadata_export(st.session_state[meta_key])
+download_bytes(combined_metadata.to_csv(index=False).encode("utf-8"), "combined_metadata.csv", "text/csv")
+
 if fit_for_all_rows:
     fit_for_all_df = pd.DataFrame(fit_for_all_rows)
-    csv_payloads['fit_for_all_temporal_spatial.csv'] = fit_for_all_df.to_csv(index=False).encode('utf-8')
-
-if len(csv_payloads) > 1:
-    column_zip, column_individual = st.columns([2,5])
-    # Primary action: download all metadata CSV files as a single ZIP archive.
-    zip_buf = io.BytesIO()
-    with zipfile.ZipFile(zip_buf, mode='w', compression=zipfile.ZIP_DEFLATED) as zf:
-        for export_filename, export_bytes in csv_payloads.items():
-            zf.writestr(export_filename, export_bytes)
-    with column_zip:
-        download_bytes(zip_buf.getvalue(), 'metadata_csv_exports.zip', 'application/zip')
-
-    with column_individual:
-        with st.expander("Download individual CSV files", expanded=False):
-            for export_filename, export_bytes in csv_payloads.items():
-                download_bytes(export_bytes, export_filename, 'text/csv')
+    download_bytes(
+        fit_for_all_df.to_csv(index=False).encode("utf-8"),
+        "fit_for_all_temporal_spatial.csv",
+        "text/csv",
+    )
 else:
-    for export_filename, export_bytes in csv_payloads.items():
-        download_bytes(export_bytes, export_filename, 'text/csv')
-
-if not fit_for_all_rows:
     st.caption("No fit-for-all temporal or spatial defaults have been recorded yet.")
 
 st.divider()

@@ -25,6 +25,8 @@ METADATA_COLUMN_ORDER = [
     "name",
     "column_type",
     "column_format",
+    "derived_from",
+    "group_index",
     "fk_target",
     "concept_role",
     "concept",
@@ -37,8 +39,9 @@ METADATA_COLUMN_ORDER = [
     "description",
     "codelist_annotation_mode",
     "codelist_uri",
-    "codelist_items",
+    "codelist_details",
 ]
+
 
 
 
@@ -54,6 +57,16 @@ def safe_filename_component(value: str, fallback: str = "export") -> str:
 def build_metadata_export_filename(table_key: str, fallback: str = "table") -> str:
     """Build canonical metadata export filename for a table key."""
     return f"{safe_filename_component(table_key, fallback=fallback)}{METADATA_EXPORT_FILENAME_SUFFIX}"
+
+
+def build_combined_metadata_export(metadata_by_table: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Combine table metadata for CSV export."""
+    frames = []
+    for table_key, metadata in metadata_by_table.items():
+        frame = metadata.loc[~parent_column_mask(metadata)].drop(columns=["primary_key"], errors="ignore").copy()
+        frame.insert(0, "table", table_key)
+        frames.append(frame)
+    return pd.concat(frames, ignore_index=True, sort=False)
 
 
 def build_filename_match_tokens(value: str) -> set[str]:
@@ -87,6 +100,12 @@ def build_filename_match_tokens(value: str) -> set[str]:
     return tokens
 
 
+def parent_column_mask(df: pd.DataFrame) -> pd.Series:
+    if "derived_from" not in df.columns:
+        return pd.Series(False, index=df.index)
+    return df["derived_from"].fillna("").astype(str).str.strip().eq("<self>")
+
+
 def _reorder_metadata_columns(df: pd.DataFrame) -> pd.DataFrame:
     """Apply a stable canonical column order for metadata tables.
 
@@ -101,11 +120,30 @@ def _reorder_metadata_columns(df: pd.DataFrame) -> pd.DataFrame:
     return df[ordered_existing + remaining]
 
 
+def _ensure_arrow_safe_dtypes(df: pd.DataFrame) -> pd.DataFrame:
+    """Ensure all object-dtype columns are safe for Arrow serialization.
+    
+    Arrow infers types from column contents. Empty string columns without explicit
+    dtype can be misinterpreted as boolean or other types. This function ensures
+    all string-like columns have explicit 'object' dtype.
+    """
+    result = df.copy()
+    for col in result.columns:
+        if result[col].dtype == "object":
+            # Already object dtype; ensure it's not misinterpreted
+            # by converting to string if it contains only nulls/empty strings
+            if result[col].isna().all() or (result[col].astype(str).str.strip() == "").all():
+                result[col] = result[col].astype("object")
+        elif result[col].dtype == "bool" and result[col].isna().any():
+            # Boolean columns with NaN should be object dtype
+            result[col] = result[col].astype("object")
+    return result
+
+
 def normalize_metadata_columns(metadata_dict: Dict) -> Dict:
     """Migrate legacy metadata column names to the current storage schema.
 
-    Migration is only applied when legacy columns are detected, so already-migrated
-    metadata is left untouched.
+    Legacy migration is only applied when legacy columns are detected.
     """
     if not isinstance(metadata_dict, dict):
         return metadata_dict
@@ -117,10 +155,10 @@ def normalize_metadata_columns(metadata_dict: Dict) -> Dict:
 
         md = table_df.copy()
         if "fk_target" not in md.columns:
-            md["fk_target"] = ""
-        for col in ["codelist_annotation_mode", "codelist_uri", "codelist_items"]:
+            md["fk_target"] = pd.Series([""] * len(md), dtype="object", index=md.index)
+        for col in ["codelist_annotation_mode", "codelist_uri", "codelist_details"]:
             if col not in md.columns:
-                md[col] = ""
+                md[col] = pd.Series([""] * len(md), dtype="object", index=md.index)
 
         has_legacy_columns = any(col in md.columns for col in LEGACY_COLUMN_RENAMES)
         if has_legacy_columns:
@@ -142,12 +180,17 @@ def normalize_metadata_columns(metadata_dict: Dict) -> Dict:
                 md["concept"] = old_element
             elif "element" in md.columns and "concept" not in md.columns:
                 md["concept"] = md["element"]
-                md["concept_role"] = ""
+                md["concept_role"] = pd.Series([""] * len(md), dtype="object", index=md.index)
             elif "concept" in md.columns and "element" not in md.columns:
                 md["concept_role"] = md["concept"]
-                md["concept"] = ""
+                md["concept"] = pd.Series([""] * len(md), dtype="object", index=md.index)
+
+        if "group_index" in md.columns:
+            md["group_index"] = md["group_index"].fillna("").astype(str)
 
         md = _reorder_metadata_columns(md)
+        # Ensure all columns have Arrow-safe dtypes before storing
+        md = _ensure_arrow_safe_dtypes(md)
 
         normalized[table_key] = md
 
@@ -293,9 +336,9 @@ def sync_relationships_to_metadata(metadata_dict: Dict, relationship_records: li
 
         table_df = table_df.copy()
         if "fk_target" not in table_df.columns:
-            table_df["fk_target"] = ""
+            table_df["fk_target"] = pd.Series([""] * len(table_df), dtype="object", index=table_df.index)
         else:
-            table_df["fk_target"] = ""
+            table_df["fk_target"] = pd.Series([""] * len(table_df), dtype="object", index=table_df.index)
 
         for idx, row in table_df.iterrows():
             column_name = str(row.get("name") or "").strip()
@@ -506,6 +549,212 @@ def infer_csvw_datatype_from_values(values: Sequence[Any], sample_size: int = 20
     return "string"
 
 
+def apply_regex_extraction(
+    metadata_df: pd.DataFrame,
+    source_column_name: str,
+    regex_pattern: str,
+    source_data_df: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Apply regex extraction: mark parent column, add virtual columns to metadata.
+    
+    Args:
+        metadata_df: Current metadata DataFrame
+        source_column_name: Name of column to extract from
+        regex_pattern: Full regex pattern with capture groups
+        source_data_df: Original data DataFrame (to materialize extracted columns)
+    
+    Returns:
+        (updated_metadata_df, updated_data_df) with:
+        - Parent row marked with derived_from="<self>" to identify it as parent
+        - Virtual column rows inserted with derived_from=source_column_name
+        - Data columns materialized in source_data_df
+    """
+    # Validate regex and get groups
+    try:
+        compiled = re.compile(regex_pattern)
+    except re.error:
+        return metadata_df.copy(), source_data_df.copy()
+    
+    if compiled.groups == 0:
+        return metadata_df.copy(), source_data_df.copy()
+    
+    # Build virtual column metadata rows
+    virtual_rows = build_regex_group_metadata_rows(
+        regex_pattern,
+        source_column_name,
+        base_row={col: "" for col in metadata_df.columns},
+        source_values=source_data_df[source_column_name].dropna().astype(str).tolist(),
+    )
+    
+    if not virtual_rows:
+        return metadata_df.copy(), source_data_df.copy()
+    
+    result_metadata = metadata_df.copy()
+    
+    # Build a map of existing virtual columns to preserve user edits
+    existing_virtual_map = {}
+    existing_virtual = result_metadata[
+        result_metadata["derived_from"].fillna("").astype(str).str.strip() == source_column_name
+    ]
+    for _, row in existing_virtual.iterrows():
+        existing_virtual_map[row["name"]] = row.to_dict()
+    
+    # If virtual columns already exist, remove them before adding new ones
+    if not existing_virtual.empty:
+        result_metadata = result_metadata[
+            result_metadata["derived_from"].fillna("").astype(str).str.strip() != source_column_name
+        ].copy()
+    
+    # Mark the parent row with derived_from="<self>" to identify it as a parent column
+    parent_mask = result_metadata["name"] == source_column_name
+    if parent_mask.any():
+        result_metadata.loc[parent_mask, "derived_from"] = f"<self>"
+    
+    # Update virtual rows: add provenance columns and isolated patterns
+    for idx, row in enumerate(virtual_rows):
+        group_idx = idx + 1
+        col_name = row["name"]
+        row["derived_from"] = source_column_name  # Points to parent column name
+        row["group_index"] = str(group_idx)
+        # Create pattern that isolates this specific capture group
+        row["column_format"] = _isolate_capture_group(regex_pattern, group_idx)
+        
+        # Preserve the datatype if this virtual column existed before.
+        if col_name in existing_virtual_map:
+            existing_row = existing_virtual_map[col_name]
+            if existing_row.get("column_type", "").strip():
+                row["column_type"] = existing_row["column_type"]
+    
+    # Add virtual column rows
+    virtual_df = pd.DataFrame(virtual_rows)
+    result_metadata = pd.concat([result_metadata, virtual_df], ignore_index=True)
+    result_metadata["group_index"] = result_metadata["group_index"].fillna("").astype(str)
+    
+    # Materialize extracted data in source_data_df
+    obsolete_columns = set(existing_virtual_map) - {row["name"] for row in virtual_rows}
+    result_data = source_data_df.drop(columns=list(obsolete_columns), errors="ignore").copy()
+    for row in virtual_rows:
+        col_name = row["name"]
+        # Use the isolated pattern to extract just this group
+        isolated_pattern = row["column_format"]
+        result_data[col_name] = _extract_column_via_regex(
+            result_data[source_column_name],
+            isolated_pattern,
+            1  # Always extract group 1 from the isolated pattern
+        )
+    
+    return result_metadata, result_data
+
+
+def _isolate_capture_group(full_pattern: str, group_index: int) -> str:
+    r"""Convert full pattern to isolate single capture group.
+    
+    Example:
+        ^(\d{4})-(\d{2})-(\d{2})$ with group_index=1 → ^(\d{4})-(?:\d{2})-(?:\d{2})$
+    """
+    # Transform the pattern to isolate a specific capture group
+    # by converting all OTHER capture groups to non-capturing groups
+    cleaned = _normalize_regex_pattern(full_pattern)
+    if not cleaned:
+        return full_pattern
+    
+    try:
+        regex = re.compile(cleaned)
+    except re.error:
+        return full_pattern
+    
+    # Validate group_index is in range
+    if group_index < 1 or group_index > regex.groups:
+        return full_pattern
+    
+    # Walk through pattern and replace capture groups
+    result = []
+    i = 0
+    capture_group_count = 0
+    
+    while i < len(cleaned):
+        char = cleaned[i]
+        
+        # Handle escaped characters
+        if char == '\\' and i + 1 < len(cleaned):
+            result.append(char)
+            result.append(cleaned[i + 1])
+            i += 2
+            continue
+        
+        # Handle character classes [...]
+        if char == '[':
+            result.append(char)
+            i += 1
+            # Find closing ]
+            while i < len(cleaned):
+                result.append(cleaned[i])
+                if cleaned[i] == ']' and (i == 0 or cleaned[i-1] != '\\'):
+                    i += 1
+                    break
+                i += 1
+            continue
+        
+        # Handle capture/non-capture groups
+        if char == '(' and (i == 0 or cleaned[i-1] != '\\'):
+            # Check if it's a non-capturing group (?:...)
+            if i + 1 < len(cleaned) and cleaned[i+1] == '?':
+                # Non-capturing group, keep as-is
+                result.append(char)
+                i += 1
+                continue
+            
+            # It's a capturing group
+            capture_group_count += 1
+            
+            if capture_group_count == group_index:
+                # Keep this group as-is (capturing)
+                result.append(char)
+            else:
+                # Convert to non-capturing group: (... → (?:...
+                result.append('(')
+                result.append('?')
+                result.append(':')
+            
+            i += 1
+            continue
+        
+        result.append(char)
+        i += 1
+    
+    return ''.join(result)
+
+
+def _extract_column_via_regex(series: pd.Series, pattern: str, group_index: int = 1) -> pd.Series:
+    """Extract specific capture group from regex pattern and return as Series."""
+    try:
+        compiled = re.compile(pattern)
+    except re.error:
+        return pd.Series([None] * len(series), index=series.index)
+    
+    # Check if the requested group exists
+    if compiled.groups < group_index:
+        return pd.Series([None] * len(series), index=series.index)
+    
+    result = []
+    for value in series:
+        if pd.isna(value):
+            result.append(None)
+            continue
+        text = str(value).strip()
+        match = compiled.fullmatch(text)
+        if match is None:
+            result.append(None)
+            continue
+        # Extract the specified capture group
+        try:
+            result.append(match.group(group_index))
+        except (IndexError, AttributeError):
+            result.append(None)
+    
+    return pd.Series(result, index=series.index)
+
+
 def build_regex_group_metadata_rows(
     pattern: Any,
     source_column_name: str,
@@ -551,7 +800,7 @@ def build_regex_group_metadata_rows(
         row["name"] = f"{str(source_column_name).strip()}.${idx}"
         values = extracted_values.get(idx, [])
         row["column_type"] = infer_csvw_datatype_from_values(values) if values else ""
-        row["column_format"] = ""
+        row["column_format"] = _isolate_capture_group(pattern, idx)
         rows.append(row)
 
     return rows

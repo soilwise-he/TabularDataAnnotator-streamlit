@@ -1351,6 +1351,19 @@ def _parse_metadata_csv_bytes(raw: bytes, source_filename: str, show_errors: boo
         if col not in normalized.columns:
             normalized[col] = ""
 
+    if "table" in normalized.columns:
+        metadata_rows = normalized[
+            normalized["name"].notna() & normalized["name"].astype(str).str.strip().ne("")
+        ]
+        if metadata_rows["table"].isna().any() or metadata_rows["table"].astype(str).str.strip().eq("").any():
+            if show_errors:
+                st.error("CSV metadata rows must have a table identifier.")
+            return {}
+        return {
+            str(table): group.assign(filename=str(table))
+            for table, group in metadata_rows.groupby("table", sort=False)
+        }
+
     normalized["filename"] = source_filename
     return {source_filename: normalized}
 
@@ -2272,6 +2285,10 @@ if tabular_dict:
 
                 for source_filename, imported_df in imported_metadata_by_filename.items():
                     if imported_df.empty:
+                        continue
+                    if "table" in imported_df.columns:
+                        if build_filename_match_tokens(source_filename) & table_filename_tokens:
+                            matched_import_rows.append(imported_df.drop(columns=["table"]).copy())
                         continue
                     file_tokens = build_filename_match_tokens(source_filename)
                     filename_values = imported_df.get("filename", pd.Series([""] * len(imported_df)))
