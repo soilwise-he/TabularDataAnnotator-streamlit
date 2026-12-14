@@ -4,9 +4,10 @@ import json
 from datetime import datetime
 from typing import List, Dict, Optional
 import os
+import ssl
 from PyPDF2 import PdfReader
 import hashlib
-from openai import OpenAI
+from openai import DefaultHttpxClient, OpenAI
 import re
 import unicodedata
 
@@ -16,7 +17,9 @@ from ui.blocks import add_Soilwise_contact_sidebar,add_Soilwise_logo,add_clear_c
 from dataclasses import dataclass
 from urllib.parse import urlparse
 from io import BytesIO
-from util.metadata import apply_new_metadata_info, normalize_metadata_columns
+from util.metadata import apply_new_metadata_info, normalize_metadata_columns, parent_column_mask
+import time
+from contextlib import contextmanager
 
 
 from docx import Document
@@ -25,19 +28,10 @@ from docx.oxml.table import CT_Tbl
 from docx.text.paragraph import Paragraph
 from docx.table import Table
 
+st.set_page_config(page_title="Tabular Soil Data Annotation", layout="wide")
 
 add_Soilwise_logo()
 add_clear_cache_button(key_prefix="description_page")
-
-# st.markdown("## DEBUG INPUT")
-meta_key = f"metadata_df"
-if isinstance(st.session_state.get(meta_key), dict):
-    st.session_state[meta_key] = normalize_metadata_columns(st.session_state[meta_key])
-# st.json(st.session_state[meta_key])
-# st.json(st.session_state)
-# st.markdown("## END DEBUG INPUT")
-
-st.set_page_config(page_title="Tabular Soil Data Annotation", layout="wide")
 
 # -------------------- Helper data and functions --------------------
 
@@ -153,10 +147,14 @@ def scrape_webpage_text(url: str) -> str:
     return "\n".join(line for line in lines if line)
 
 
+@st.cache_data
 def read_context_file(contextfile: "ContextFile") -> str:
     """
     Reads ContextFile(content: bytes) and returns extracted text.
     Supports PDF, DOCX, Markdown, and plain text fallbacks.
+    
+    Note: Caching is based on the file bytes content, so if the file
+    hasn't changed, extraction result is returned from cache instantly.
     """
     context_text = ""
     mime = _norm_mime(getattr(contextfile, "mime_type", ""))
@@ -232,6 +230,9 @@ def create_openai_client(api_key: str):
     """Create an OpenAI client from an API key (returns None if no key)."""
     if not api_key:
        return None
+    if os.name == "nt":
+        # Trust Windows-managed CA certificates, including corporate TLS proxies.
+        return OpenAI(api_key=api_key, http_client=DefaultHttpxClient(verify=ssl.create_default_context()))
     return OpenAI(api_key=api_key)
 
 
@@ -603,6 +604,7 @@ def from_prompt_to_json(
 
     # Check cache before calling OpenAI
     cached = get_cached_result(context, var_list, provider_selected, process)
+    
     raw_output = None
     if cached:
         cache_feedback.info(f"✅ Found cached result (version {cached['version']}, saved {cached['timestamp']}) - {tablename}")
@@ -698,30 +700,33 @@ st.markdown(""" --- """)
 with st.sidebar.expander("LLM Provider", expanded=True):
     st.write("Choose which LLM backend to use and check API key availability.")
     
-
-    LLM_selection_info = {
-        "OpenAI": {
-            'key' : _secret_or_env("openai", "api_key", ["OPENAI_API_KEY"]),
-            'callfunction': get_response_OpenAI,
-            'help_key_creation': 'https://platform.openai.com/account/api-keys',
-        },
-        # "Apertus": {
-        #     'key' : st.secrets.get("apertus", {}).get("api_key"),
-        #     'callfunction': get_response_Apertus,
-        #     'help_key_creation': 'https://platform.publicai.co/settings/api-keys',
-        # },
-        " Anthropic": {
-            'key' : _secret_or_env("Claude", "api_key", ["ANTHROPIC_API_KEY", "CLAUDE_API_KEY"]),
-            'callfunction': None,
-            'help_key_creation': 'https://platform.claude.com/settings/keys',
-        },
-        "Test_Random": {
-            'key' : _secret_or_env("test", "api_key", ["TEST_RANDOM_API_KEY"]),
-            'callfunction': None,
-            'help_key_creation': 'https://example.com',
-        },
-
-    }
+    # Cache LLM provider info to avoid repeated _secret_or_env() calls
+    if "_llm_selection_info" not in st.session_state:
+        LLM_selection_info = {
+            "OpenAI": {
+                'key' : _secret_or_env("openai", "api_key", ["OPENAI_API_KEY"]),
+                'callfunction': get_response_OpenAI,
+                'help_key_creation': 'https://platform.openai.com/account/api-keys',
+            },
+            # "Apertus": {
+            #     'key' : st.secrets.get("apertus", {}).get("api_key"),
+            #     'callfunction': get_response_Apertus,
+            #     'help_key_creation': 'https://platform.publicai.co/settings/api-keys',
+            # },
+            " Anthropic": {
+                'key' : _secret_or_env("Claude", "api_key", ["ANTHROPIC_API_KEY", "CLAUDE_API_KEY"]),
+                'callfunction': None,
+                'help_key_creation': 'https://platform.claude.com/settings/keys',
+            },
+            "Test_Random": {
+                'key' : _secret_or_env("test", "api_key", ["TEST_RANDOM_API_KEY"]),
+                'callfunction': None,
+                'help_key_creation': 'https://example.com',
+            },
+        }
+        st.session_state["_llm_selection_info"] = LLM_selection_info
+    
+    LLM_selection_info = st.session_state["_llm_selection_info"]
 
     provider_selected = st.radio("Provider", options=LLM_selection_info.keys(), index=0, key="llm_provider")
 
@@ -737,16 +742,24 @@ with st.sidebar.expander("LLM Provider", expanded=True):
         LLM_selection_info[provider_selected]['key']=key_in_use
     st.session_state["api_key"] = key_in_use
 
-    # create provider-specific clients (store in session_state)
-    if provider_selected == "OpenAI":
-        st.session_state["openai_client"] = create_openai_client(key_in_use)
-    elif provider_selected == "Apertus":
-        st.session_state["apertus_client"] = create_apertus_client(key_in_use)
-    else:
-        # ensure no stale clients remain
-        st.session_state.pop("openai_client", None)
-        st.session_state.pop("apertus_client", None)
+    # create provider-specific clients (store in session_state) - only on first run
+    if "_openai_client_initialized" not in st.session_state:
+        if provider_selected == "OpenAI":
+            st.session_state["openai_client"] = create_openai_client(key_in_use)
+        elif provider_selected == "Apertus":
+            st.session_state["apertus_client"] = create_apertus_client(key_in_use)
+        else:
+            # ensure no stale clients remain
+            st.session_state.pop("openai_client", None)
+            st.session_state.pop("apertus_client", None)
+        st.session_state["_openai_client_initialized"] = True
 
+
+meta_key = "metadata_df"
+
+
+if isinstance(st.session_state.get(meta_key), dict):
+    st.session_state[meta_key] = normalize_metadata_columns(st.session_state[meta_key])
 
 if meta_key not in st.session_state or st.session_state.get(meta_key) is None:
     st.info("No metadata found. Please upload a data file with recognizable columns or a metadata file in step 1 to proceed with descriptions.")
@@ -757,23 +770,31 @@ else:
     st.markdown("### Manual variable descriptions")
     st.caption("Want some LLM power to help? keep scrolling down!")
 
-
     meta_dict_description = st.session_state.get(meta_key)
     tab_labels = list(meta_dict_description.keys())
-    tabs = st.tabs(tab_labels)
+    if not tab_labels:
+        st.info("No tables are available for annotation. Move a table back from context in step 1 to describe its variables.")
+    tabs = st.tabs(tab_labels) if tab_labels else []
     
     for tab, key in zip(tabs, tab_labels):
         with tab:
-            meta_df_description = meta_dict_description[key]
-            edited_description = st.data_editor(meta_df_description[['name','description']],
+            meta_df_description = meta_dict_description[key].loc[~parent_column_mask(meta_dict_description[key])]
+            
+            # Initialize baseline once and keep it stable
+            description_baseline_key = f"description_baseline_{key}"
+            if description_baseline_key not in st.session_state:
+                st.session_state[description_baseline_key] = meta_df_description[['name','description']].copy()
+
+            edited_description = st.data_editor(st.session_state[description_baseline_key],
                                         num_rows="dynamic",
                                         disabled=["name"],
                                         #height ='stretch',
-                                        key=f"description_editor_{key}"
+                                        key=f"description_editor_{key}",
+                                        hide_index=True
                                         )
 
             # update session state on change
-            if not meta_df_description[['name','description']].equals(edited_description):
+            if not st.session_state[description_baseline_key].equals(edited_description):
                 st.session_state["metadata_df"] = apply_new_metadata_info(
                                                     {key: edited_description},
                                                     st.session_state.get("metadata_df"),
@@ -887,6 +908,8 @@ else:
                     st.caption("🗜️ Archive")
                 elif f.source == "webpage":
                     st.caption("🌐 Webpage")
+                elif f.source == "table":
+                    st.caption("📊 Input table")
                 else:
                     st.caption("⬆️ Uploaded")
 
@@ -937,8 +960,6 @@ else:
 
         placeholder_loaded_context = st.empty()
 
-
-
     if st.session_state["context_files"] or custom_context.strip():
         all_context_text = ""
         expanded_load_context = False if custom_context==suggested_text and not st.session_state["context_files"] else True
@@ -976,7 +997,7 @@ else:
                 st.session_state["all_context_text"] = all_context_text
 
             AI_descriptions = None
-            LLM_generator = st.button("AI generate Descriptions", key="generate_descriptions_button")
+            LLM_generator = st.button("AI generate Descriptions", key="generate_descriptions_button", disabled=not meta_dict_description)
             if LLM_generator:
 
                 meta_dict_description = st.session_state.get(meta_key)
@@ -988,6 +1009,7 @@ else:
                 completed = []
 
                 for key,meta_df_description in meta_dict_description.items():
+                    meta_df_description = meta_df_description.loc[~parent_column_mask(meta_df_description)]
                     variable_names = list(meta_df_description['name'])
 
                     AI_descriptions = generate_descriptions_with_LLM(var_list = variable_names,
@@ -1005,7 +1027,6 @@ else:
                                                                     context = all_context_text,
                                                                     cache_feedback  = cache_box_Methode,
                                                                     tablename = key)
-                    
 
                     description_df = pd.DataFrame(
                         list(AI_descriptions.items()), columns=["name", "description"]
@@ -1053,25 +1074,29 @@ else:
                 
                 for tab, key in zip(tabs, tab_labels):
                     AI_var_df = AI_var_dict[key]
-
+                    
+                    # Initialize baseline once and keep it stable
+                    ai_baseline_key = f"ai_var_baseline_{key}"
+                    if ai_baseline_key not in st.session_state:
+                        st.session_state[ai_baseline_key] = AI_var_df.copy()
+                    
                     with tab:
                         try:
-                            edited_AI_Var = st.data_editor(AI_var_df,
+                            edited_AI_Var = st.data_editor(st.session_state[ai_baseline_key],
                                                            width='stretch',
                                                            disabled=["name"],
                                                            column_config={"name": st.column_config.Column(
                                                                width="small"
                                                                 )},
                                                            key=f"preview_desc_editor_{key}")
+                            
+                            if not edited_AI_Var.equals(st.session_state[ai_baseline_key]):
+                                st.session_state["AI_var_descriptions"][key] = edited_AI_Var
+
                         except Exception as e:
                             st.error(f"Error displaying dataframe: {e}")
                             continue
                 
-                        if not edited_AI_Var.equals(AI_var_df):
-                            st.session_state["AI_var_descriptions"][key] = edited_AI_Var
-                            # st.data_editor already triggers a rerun on interaction.
-                            # Avoid forcing a second rerun because it causes UI flicker
-                            # and resets tab selection to the first tab.
                 approve_AI = st.button("✅⏬ Approve and overwrite description with generated content", key="copy_AI_descriptions_button")
                 if approve_AI:
                     # overwrite descriptions in main metadata df
@@ -1084,7 +1109,6 @@ else:
                     st.session_state[meta_key] = meta_dict_added
 
                     st.info("✅ Descriptions updated in main metadata table.")
-    
 
     st.divider()
 
@@ -1092,7 +1116,7 @@ else:
 
     # Create one tab per key
     tab_labels = list(st.session_state[meta_key].keys())
-    tabs = st.tabs(tab_labels)
+    tabs = st.tabs(tab_labels) if tab_labels else []
     error_handling_tabs = st.empty()
     error_tabs = []
 
@@ -1101,23 +1125,24 @@ else:
 
     for tab, key in zip(tabs, tab_labels):
         df = st.session_state[meta_key][key]
+        df = df.loc[~parent_column_mask(df)]
         
-        total_size=+len(df)
+        total_size += len(df)
         count_completed = df["description"].notna() & (df["description"] != "")
-        descriptions_completed=+ count_completed.sum()
+        descriptions_completed += count_completed.sum()
         with tab:
-            st.dataframe(st.session_state[meta_key][key])
+            st.dataframe(df)
     
     st.space()
 
-    percent_progress = descriptions_completed/total_size
+    percent_progress = descriptions_completed/total_size if total_size else 0
     st.progress(percent_progress,f"{percent_progress*100:.1f} % of desciptions provided")
     if percent_progress<0.1:
         st.error("Descriptions help your dataset to be processed easier. Please provide some descriptions, we even build a LLM functionality to releave some of the heavy lifting")
     elif percent_progress <0.8:
         st.info("You're on a roll, almost completed the whole set. ")
     elif percent_progress<1:
-        st.success("Nice, ")
+        st.success("Nice, almost there!")
     else:
         st.success("Your dataset is ready for it's next step 💪  \n⏭️ Go for it! The next page is waiting for you")
 
