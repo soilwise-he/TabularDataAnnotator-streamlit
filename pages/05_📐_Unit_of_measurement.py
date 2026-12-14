@@ -1080,7 +1080,7 @@ for key, metadata in st.session_state["uom_selections"].items():
 
 # Anchor link to scroll back to the top of the matching section
 st.markdown(
-    '<a href="#qudt-start-anchor" style="text-decoration:none;">? Back to top</a>',
+    '<a href="#qudt-start-anchor" style="text-decoration:none;">⬆ Back to top</a>',
     unsafe_allow_html=True,
 )
 

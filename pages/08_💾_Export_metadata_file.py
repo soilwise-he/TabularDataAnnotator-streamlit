@@ -26,6 +26,7 @@ from util.metadata import (
     build_metadata_export_filename,
     build_relationship_summary_from_metadata,
     normalize_metadata_columns,
+    parent_column_mask,
     safe_filename_component,
 )
 
@@ -1659,7 +1660,7 @@ meta_tabs = st.tabs(list(st.session_state[meta_key].keys()))
 for tab, table_key in zip(meta_tabs, st.session_state[meta_key].keys()):
     with tab:
         metadata_df = st.session_state[meta_key][table_key]
-        st.dataframe(metadata_df, width='stretch')
+        st.dataframe(metadata_df.loc[~parent_column_mask(metadata_df)], width='stretch')
 
         spatial_info_raw = st.session_state.get("spatial_deepdive", {}).get(table_key)
         temporal_info = st.session_state.get("temporal_deepdive", {}).get(table_key)

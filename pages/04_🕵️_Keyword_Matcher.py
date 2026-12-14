@@ -17,7 +17,7 @@ from ui.blocks import add_Soilwise_contact_sidebar,add_Soilwise_logo,add_clear_c
 from pathlib import Path
 from typing import Optional, Sequence, Union
 from collections import defaultdict
-from util.metadata import apply_new_metadata_info, normalize_metadata_columns
+from util.metadata import apply_new_metadata_info, normalize_metadata_columns, parent_column_mask
 
 
 st.set_page_config(page_title="Tabular Soil Data Annotation", layout="wide")
@@ -528,6 +528,54 @@ def _prune_vocab_state_for_removed_tables(active_table_keys: set[str]) -> None:
             table_map.pop(stale_key, None)
             _clear_vocab_widget_state_for_table(stale_key)
 
+
+def _prune_vocab_results_for_parent_columns(metadata_dict: dict) -> None:
+    for key, metadata in metadata_dict.items():
+        eligible_names = set(metadata.loc[~parent_column_mask(metadata), "name"])
+        removed_ids = set()
+
+        raw_results = st.session_state.get("vocab_oversized_matching_results", {})
+        if key in raw_results:
+            removed_ids.update(
+                hit.get("id") for hit in raw_results[key] if hit.get("query") not in eligible_names
+            )
+            raw_results[key] = [
+                hit for hit in raw_results[key] if hit.get("query") in eligible_names
+            ]
+
+        grouped_results = st.session_state.get("vocab_matching_results", {})
+        if key in grouped_results:
+            removed_ids.update(
+                hit.get("id")
+                for query, hits in grouped_results[key].items() if query not in eligible_names
+                for hit in hits
+            )
+            grouped_results[key] = {
+                query: hits for query, hits in grouped_results[key].items()
+                if query in eligible_names
+            }
+
+        selections = st.session_state.get("vocab_row_selection", {}).get(key, {})
+        for hit_id in removed_ids:
+            selections.pop(hit_id, None)
+
+        custom_uris = st.session_state.get("vocab_custom_uri", {}).get(key, {})
+        for query in list(custom_uris):
+            if query not in eligible_names:
+                del custom_uris[query]
+
+        selected_frames = st.session_state.get("df_selection_keywords", {})
+        if key in selected_frames and "query" in selected_frames[key].columns:
+            selected_frames[key] = selected_frames[key].loc[
+                selected_frames[key]["query"].isin(eligible_names)
+            ].copy()
+
+        unit_guesses = st.session_state.get("ansis_UoM", {}).get(key, {})
+        for query in list(unit_guesses):
+            if query not in eligible_names:
+                del unit_guesses[query]
+
+
 @st.cache_resource()
 def get_UoM_Ansis_guess(dict_vocab:Dict, dicts_selection:Dict)-> Dict:
     results_dict = defaultdict(dict)
@@ -559,7 +607,13 @@ def get_UoM_Ansis_guess(dict_vocab:Dict, dicts_selection:Dict)-> Dict:
 @st.fragment
 def _render_vocab_tab(key):
     """Render one vocabulary-matching tab as a fragment (partial rerun on interaction)."""
-    grouped_sorted = st.session_state["vocab_matching_results"][key]
+    meta_df = st.session_state["metadata_df"][key]
+    eligible_metadata = meta_df.loc[~parent_column_mask(meta_df)]
+    eligible_names = set(eligible_metadata["name"])
+    grouped_sorted = {
+        query: hits for query, hits in st.session_state["vocab_matching_results"][key].items()
+        if query in eligible_names
+    }
 
     if key not in st.session_state["vocab_custom_uri"]:
         st.session_state["vocab_custom_uri"][key] = {}
@@ -567,10 +621,9 @@ def _render_vocab_tab(key):
     query_list = list(grouped_sorted.keys())
 
     # Build a lookup for query descriptions from the metadata table
-    meta_df = st.session_state.get("metadata_df", {}).get(key)
     query_desc_map = {}
-    if meta_df is not None and "name" in meta_df.columns and "description" in meta_df.columns:
-        for _, r in meta_df[["name", "description"]].iterrows():
+    if "name" in eligible_metadata.columns and "description" in eligible_metadata.columns:
+        for _, r in eligible_metadata[["name", "description"]].iterrows():
             desc = r["description"]
             if isinstance(desc, str) and desc.strip():
                 query_desc_map[r["name"]] = desc
@@ -755,9 +808,11 @@ def _render_vocab_tab(key):
         )
 
         summary_df = summary_df.rename(columns={"query": "name", "label": "concept"})
-        st.session_state['metadata_df'] = apply_new_metadata_info(
-            {key: summary_df}, st.session_state['metadata_df'], overwrite='yes_incl_blanks'
-        )
+        updated_metadata = apply_new_metadata_info(
+            {key: summary_df}, {key: eligible_metadata}, overwrite='yes_incl_blanks'
+        )[key]
+        updated_columns = [col for col in summary_df.columns if col != "name" and col in meta_df.columns]
+        meta_df.loc[~parent_column_mask(meta_df), updated_columns] = updated_metadata[updated_columns]
 
     else:
         st.info("No rows selected.")
@@ -798,6 +853,7 @@ if meta_key not in st.session_state or st.session_state.get(meta_key) is None:
 else:
     meta_dict= st.session_state[meta_key]
     _prune_vocab_state_for_removed_tables({str(k) for k in meta_dict.keys()})
+    _prune_vocab_results_for_parent_columns(meta_dict)
     st.markdown("### Element matcher")
 
     modelname = "models_local/all-MiniLM-L6-v2"
@@ -836,27 +892,27 @@ else:
     if st.button("Find Vocabulary Terms In Thesaury"):
 
         # _EXCLUDED_ELEMENTS = {"sosa:FeatureOfInterest", "schema:Property", "geo:Feature", "sosa:phenomenonTime", "sosa:resultTime"}
-        _EXCLUDED_ELEMENTS = {"sosa:FeatureOfInterest","geo:Feature", "sosa:phenomenonTime", "sosa:resultTime"}
+        _EXCLUDED_ELEMENTS = {"sosa:FeatureOfInterest","geo:Feature", "sosa:phenomenonTime", "sosa:resultTime", ""}
 
         for key, meta_df in meta_dict.items():
             # Force a clean rebuild of tab state for this table on every new run.
             _clear_vocab_widget_state_for_table(key)
 
-            meta_df_for_matching = meta_df
-            if "concept_role" in meta_df.columns:
+            meta_df_for_matching = meta_df.loc[~parent_column_mask(meta_df)]
+            if "concept_role" in meta_df_for_matching.columns:
                 # Skip excluded role types only when a concept is already present.
-                concept_role_values = meta_df["concept_role"].fillna("").astype(str).str.strip()
+                concept_role_values = meta_df_for_matching["concept_role"].fillna("").astype(str).str.strip()
                 in_excluded_type = concept_role_values.isin(_EXCLUDED_ELEMENTS)
 
-                concept_values = meta_df.get("concept", pd.Series("", index=meta_df.index)).fillna("").astype(str).str.strip()
-                concept_uri_values = meta_df.get("concept_uri", pd.Series("", index=meta_df.index)).fillna("").astype(str).str.strip()
+                concept_values = meta_df_for_matching.get("concept", pd.Series("", index=meta_df_for_matching.index)).fillna("").astype(str).str.strip()
+                concept_uri_values = meta_df_for_matching.get("concept_uri", pd.Series("", index=meta_df_for_matching.index)).fillna("").astype(str).str.strip()
 
                 empty_tokens = {"", "none", "null", "nan"}
                 has_concept_info = (~concept_values.str.lower().isin(empty_tokens)) | (~concept_uri_values.str.lower().isin(empty_tokens))
 
                 # Keep rows in matcher when concept is still missing, even for geo/time roles.
                 should_skip = in_excluded_type & has_concept_info
-                meta_df_for_matching = meta_df[~should_skip]
+                meta_df_for_matching = meta_df_for_matching[~should_skip]
 
             
             with st.spinner(f"🔎 Finding nearest vocabulary terms - {key}..."):
@@ -985,7 +1041,7 @@ else:
     for tab, key in zip(tabs, tab_labels):
         df = st.session_state[meta_key][key]
         with tab:
-            st.dataframe(st.session_state[meta_key][key])
+            st.dataframe(df.loc[~parent_column_mask(df)])
 
 
 # -------------------- reach us --------------------

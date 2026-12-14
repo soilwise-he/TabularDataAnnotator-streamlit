@@ -9,7 +9,7 @@ import streamlit as st
 import hashlib, json
 from streamlit_sortables import sort_items
 from ui.blocks import add_Soilwise_logo, add_clear_cache_button
-from util.metadata import normalize_metadata_columns
+from util.metadata import normalize_metadata_columns, parent_column_mask
 
 add_Soilwise_logo()
 add_clear_cache_button(key_prefix="column_sorting_page")
@@ -71,6 +71,7 @@ if not meta_dict:
 _table_columns: dict[str, list[str]] = {}
 _col_meta: dict[str, dict[str, dict]] = {}  # table_name -> col_name -> info
 for table_name, df in meta_dict.items():
+    df = df.loc[~parent_column_mask(df)]
     cols = []
     _col_meta[table_name] = {}
     for _, row in df.iterrows():
@@ -82,6 +83,7 @@ for table_name, df in meta_dict.items():
                 "name": col_name.lower(),
                 "description": str(row.get("description", "")).lower(),
                 "concept_role": str(row.get("concept_role", "")).strip(),
+                "concept_uri": str(row.get("concept_uri", "")).strip(),
             }
     _table_columns[table_name] = cols
 
@@ -361,6 +363,28 @@ for old_tbl in list(st.session_state["column_buckets"]):
     if old_tbl not in _table_columns:
         del st.session_state["column_buckets"][old_tbl]
 
+if "column_bucket_snapshot" not in st.session_state:
+    st.session_state["column_bucket_snapshot"] = {}
+
+for tbl, buckets in st.session_state["column_buckets"].items():
+    current_assignments = {
+        col: bucket for bucket, columns in buckets.items() for col in columns
+    }
+    previous_assignments = st.session_state["column_bucket_snapshot"].get(tbl, {})
+    moved_columns = {
+        col for col, bucket in current_assignments.items()
+        if col in previous_assignments and previous_assignments[col] != bucket
+    }
+    if moved_columns:
+        metadata = st.session_state[meta_key][tbl]
+        moved_mask = ~parent_column_mask(metadata) & metadata["name"].isin(moved_columns)
+        metadata.loc[moved_mask, ["concept", "concept_uri"]] = ""
+    st.session_state["column_bucket_snapshot"][tbl] = current_assignments
+
+for old_tbl in list(st.session_state["column_bucket_snapshot"]):
+    if old_tbl not in _table_columns:
+        del st.session_state["column_bucket_snapshot"][old_tbl]
+
 # --------------- loop-invariant UI constants ---------------
 _TEMPORAL_OPTIONS = ["sosa:phenomenonTime", "sosa:resultTime"]
 _TEMPORAL_FIT_FOR_ALL_OPTIONS = ["No temporal information available"] + _TEMPORAL_OPTIONS
@@ -423,7 +447,8 @@ for tab, tbl in zip(_tabs, tab_labels):
         preview_map = st.session_state.get("tabular_data_dict_preview")
         if isinstance(preview_map, dict) and tbl in preview_map:
             with st.expander(f"Table: {tbl}", expanded=False):
-                st.dataframe(st.session_state["tabular_data_dict_preview"][tbl], width='stretch')
+                preview = preview_map[tbl]
+                st.dataframe(preview.loc[:, preview.columns.isin(_table_columns[tbl])], width='stretch')
 
         sorted_items = sort_items(
             items,
@@ -532,7 +557,14 @@ for tab, tbl in zip(_tabs, tab_labels):
 
                 
                 for tcol in temporal_cols:
-                    cur = st.session_state["temporal_deepdive"][tbl].get(tcol, _TEMPORAL_OPTIONS[0])
+                    info = _col_meta[tbl][tcol]
+                    cur = st.session_state["temporal_deepdive"][tbl].get(tcol)
+                    if cur not in _TEMPORAL_OPTIONS:
+                        cur = next(
+                            (value for value in (info["concept_uri"], info["concept_role"])
+                             if value in _TEMPORAL_OPTIONS),
+                            _TEMPORAL_OPTIONS[0],
+                        )
                     description_tcol = st.session_state["metadata_df"][tbl][st.session_state["metadata_df"][tbl]["name"]==tcol]["description"].iloc[0]
                     desc = "-> " + description_tcol if description_tcol else ""
                     st.markdown(
@@ -655,24 +687,8 @@ for tab, tbl in zip(_tabs, tab_labels):
                         key=f"temporal_fit_for_all_format_freeform_{tbl}",
                         disabled=no_information_selected,
                     ).strip()
-                # 
-                # BUG: seconds can't be input properly
-                # else:
-                #     dt_date_col, dt_time_col = st.columns(2)
-                #     with dt_date_col:
-                #         date_val = st.date_input(
-                #             "Date",
-                #             value=today,
-                #             key=f"temporal_fit_for_all_dt_sec_date_{tbl}",
-                #         )
-                #     with dt_time_col:
-                #         time_val = st.time_input(
-                #             "Time",
-                #             value=datetime.now().replace(microsecond=0).time(),
-                #             step=timedelta(seconds=1),
-                #             key=f"temporal_fit_for_all_dt_sec_time_{tbl}",
-                #         )
-                #     fit_value = f"{date_val.isoformat()}T{time_val.strftime('%H:%M:%S')}"
+
+
 
                 if not no_information_selected:
                     if fit_precision != "Freeform":
@@ -868,6 +884,7 @@ for tab, tbl in zip(_tabs, tab_labels):
 
         # Write bucket assignments into the 'concept_role' column of metadata_df.
         meta_df = st.session_state[meta_key][tbl]
+        active_mask = ~parent_column_mask(meta_df)
         col_to_uri = {}
         for bucket, bucket_cols in tbl_buckets.items():
             if bucket == "Temporal":
@@ -888,8 +905,27 @@ for tab, tbl in zip(_tabs, tab_labels):
 
         existing_concepts_type = meta_df["concept_role"].astype(str).str.strip()
         mapped_concepts = meta_df["name"].map(col_to_uri)
-        meta_df["concept_role"] = mapped_concepts.fillna(existing_concepts_type)
-        meta_df["concept_role"] = meta_df["concept_role"].astype(str).str.strip()
+        meta_df.loc[active_mask, "concept_role"] = mapped_concepts.fillna(existing_concepts_type).loc[active_mask].astype(str).str.strip()
+
+        temporal_selection = {
+            col: st.session_state["temporal_deepdive"][tbl][col]
+            for col in temporal_cols
+        }
+        mapped_temporal = meta_df["name"].map(temporal_selection)
+        temporal_mask = active_mask & mapped_temporal.isin(_TEMPORAL_OPTIONS)
+        stale_temporal_mask = (
+            active_mask & ~temporal_mask
+            & meta_df["concept_uri"].fillna("").astype(str).str.strip().isin(_TEMPORAL_OPTIONS)
+        )
+        stale_temporal_concept_mask = stale_temporal_mask & (
+            meta_df["concept"].fillna("").astype(str).str.strip()
+            == meta_df["concept_uri"].fillna("").astype(str).str.strip().str.split(":").str[-1]
+        )
+        meta_df.loc[stale_temporal_concept_mask, "concept"] = ""
+        meta_df.loc[stale_temporal_mask, "concept_uri"] = ""
+        if temporal_mask.any():
+            meta_df.loc[temporal_mask, "concept"] = mapped_temporal.loc[temporal_mask].str.split(":").str[-1]
+            meta_df.loc[temporal_mask, "concept_uri"] = mapped_temporal.loc[temporal_mask]
 
         # Persist selected FOI classes to metadata concept/concept_uri.
         if "foi_types" not in st.session_state:
@@ -903,7 +939,7 @@ for tab, tbl in zip(_tabs, tab_labels):
         }
 
         mapped_foi_tags = meta_df["name"].map(foi_tag_by_col)
-        foi_mask = mapped_foi_tags.isin(_FOI_TAGS)
+        foi_mask = mapped_foi_tags.isin(_FOI_TAGS) & active_mask
         if foi_mask.any():
             mapped_foi_labels = mapped_foi_tags.map(lambda tag: _FOI_BY_TAG.get(tag, {}).get("label", ""))
             mapped_foi_uris = mapped_foi_tags.map(lambda tag: _FOI_BY_TAG.get(tag, {}).get("concept_uri", ""))
@@ -911,11 +947,11 @@ for tab, tbl in zip(_tabs, tab_labels):
             meta_df.loc[foi_mask, "concept"] = mapped_foi_labels.loc[foi_mask].astype(str).str.strip()
             meta_df.loc[foi_mask, "concept_uri"] = mapped_foi_uris.loc[foi_mask].astype(str).str.strip()
 
-            meta_df["concept"] = meta_df["concept"].astype(str).str.strip()
-            meta_df["concept_uri"] = meta_df["concept_uri"].astype(str).str.strip()
+            meta_df.loc[active_mask, "concept"] = meta_df.loc[active_mask, "concept"].astype(str).str.strip()
+            meta_df.loc[active_mask, "concept_uri"] = meta_df.loc[active_mask, "concept_uri"].astype(str).str.strip()
 
         # Explicit opt-out clears FOI class concept fields so matcher can fill later.
-        foi_none_mask = mapped_foi_tags.eq(_FOI_NONE_OPTION)
+        foi_none_mask = mapped_foi_tags.eq(_FOI_NONE_OPTION) & active_mask
         if foi_none_mask.any():
             meta_df.loc[foi_none_mask, "concept"] = ""
             meta_df.loc[foi_none_mask, "concept_uri"] = ""
@@ -932,7 +968,7 @@ for tab, tbl in zip(_tabs, tab_labels):
         }
 
         mapped_spatial_roles = meta_df["name"].map(spatial_role_by_col)
-        spatial_mask = mapped_spatial_roles.notna()
+        spatial_mask = mapped_spatial_roles.notna() & active_mask
         if spatial_mask.any():
             mapped_spatial_properties = mapped_spatial_roles.map(_SPATIAL_ROLE_TO_PROPERTY)
 
@@ -943,8 +979,8 @@ for tab, tbl in zip(_tabs, tab_labels):
             # or blank if the role has no direct URI mapping (e.g. reference systems).
             meta_df.loc[spatial_mask, "concept_uri"] = mapped_spatial_properties.loc[spatial_mask].fillna("").astype(str)
 
-            meta_df["concept"] = meta_df["concept"].astype(str).str.strip()
-            meta_df["concept_uri"] = meta_df["concept_uri"].astype(str).str.strip()
+            meta_df.loc[active_mask, "concept"] = meta_df.loc[active_mask, "concept"].astype(str).str.strip()
+            meta_df.loc[active_mask, "concept_uri"] = meta_df.loc[active_mask, "concept_uri"].astype(str).str.strip()
 
         st.session_state[meta_key][tbl] = meta_df
 
@@ -974,7 +1010,7 @@ for tab, tbl in zip(_tabs, tab_labels):
                         _t_end = _parsed.max().isoformat()
         st.session_state["temporal_extent"][tbl] = {"begin": _t_begin, "end": _t_end}
 
-        st.session_state[meta_key][tbl]
+        meta_df.loc[active_mask]
 
 
 fit_for_all_rows = []
