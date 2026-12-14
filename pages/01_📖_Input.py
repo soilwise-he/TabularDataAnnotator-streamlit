@@ -23,6 +23,7 @@ from util.metadata import (
     METADATA_EXPORT_FILENAME_SUFFIX,
     apply_data_editor_updates,
     apply_new_metadata_info,
+    apply_regex_extraction,
     build_filename_match_tokens,
     build_regex_group_metadata_rows,
     evaluate_regex_format,
@@ -61,9 +62,14 @@ DATA_TYPE_OPTIONS = ['codelist',
 
 SESSION_RESET_KEYS = [
     "metadata_df",
+    "column_bucket_snapshot",
     "source_df_id",
     "metadata_df_id",
     "tabular_data_dict",
+    "input_tabular_data_dict",
+    "input_filename_dict",
+    "discarded_table_keys",
+    "excluded_table_metadata",
     "filename_dict",
     "uploaded_filename",
     "remote_context_files_url",
@@ -99,7 +105,7 @@ GITHUB_INGEST_SCHEMA_VERSION = "v2-path-keys"
 CODELIST_METADATA_COLUMNS = [
     "codelist_annotation_mode",
     "codelist_uri",
-    "codelist_items",
+    "codelist_details",
 ]
 
 DATATYPE_EDITOR_COLUMNS = [
@@ -107,7 +113,7 @@ DATATYPE_EDITOR_COLUMNS = [
     "column_type",
     "column_format",
     "codelist_annotation",
-    "codelist_details",
+    #"codelist_details",
 ]
 
 IGNORED_REMOTE_CSV_FILENAMES = {
@@ -161,6 +167,18 @@ def _persist_ingested_tabular_state(
     st.session_state["filename_dict"] = dict(filename_dict)
     st.session_state["remote_context_files_from_zip"] = list(zipped_context_files)
     st.session_state["imported_metadata_by_filename_remote"] = dict(remote_imported_metadata_by_filename)
+
+def _initialize_metadata_checkpoints(metadata_df: pd.DataFrame, table_key: str) -> None:
+    """Create initial checkpoint if not exists."""
+    checkpoint_key_initial = f"metadata_df_checkpoint_initial_{table_key}"
+    checkpoint_key_before_regex = f"metadata_df_checkpoint_before_regex_{table_key}"
+    
+    if checkpoint_key_initial not in st.session_state:
+        st.session_state[checkpoint_key_initial] = metadata_df.copy()
+    
+    # Will be created on first regex extraction
+    if checkpoint_key_before_regex not in st.session_state:
+        st.session_state[checkpoint_key_before_regex] = None
 
 def filename_from_url(url: str) -> str:
     filename = urlparse(url).path.split('/')[-1]
@@ -673,7 +691,7 @@ def build_metadata_df_from_df(df_origin: pd.DataFrame) -> pd.DataFrame:
             "description": "",
             "codelist_annotation_mode": "",
             "codelist_uri": "",
-            "codelist_items": "",
+            "codelist_details": "",
         })
 
     return pd.DataFrame(cols)
@@ -683,7 +701,23 @@ def _ensure_codelist_metadata_columns(metadata_df: pd.DataFrame) -> pd.DataFrame
     md = metadata_df.copy()
     for col in CODELIST_METADATA_COLUMNS:
         if col not in md.columns:
-            md[col] = ""
+            md[col] = pd.Series([""] * len(md), dtype="object", index=md.index)
+    # Ensure derived_from and group_index exist for virtual column filtering
+    for col in ("derived_from", "group_index"):
+        if col not in md.columns:
+            md[col] = pd.Series([""] * len(md), dtype="object", index=md.index)
+    
+    # Handle primary_key column: convert to bool or remove if inconsistent
+    if "primary_key" in md.columns:
+        try:
+            # Convert to boolean; empty strings become False, True values stay True
+            md["primary_key"] = md["primary_key"].apply(
+                lambda x: bool(x) if isinstance(x, (bool, int, float)) or (isinstance(x, str) and x.lower() in ("true", "1")) else False
+            )
+        except (TypeError, ValueError):
+            # If conversion fails, convert to object dtype to prevent Arrow issues
+            md["primary_key"] = md["primary_key"].astype("object")
+    
     return md
 
 
@@ -820,7 +854,7 @@ def _codelist_signature(series: pd.Series, mode: str, uri: str, items: object) -
     }
     return hashlib.sha256(json.dumps(signature_payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
 
-
+@st.cache_data()
 def _sync_codelist_form_state(table_key: str, column_name: str, series: pd.Series, metadata_row: pd.Series) -> dict[str, str]:
     mode_key = f"codelist_mode_{table_key}_{column_name}"
     uri_key = f"codelist_uri_{table_key}_{column_name}"
@@ -829,13 +863,13 @@ def _sync_codelist_form_state(table_key: str, column_name: str, series: pd.Serie
 
     stored_mode = str(metadata_row.get("codelist_annotation_mode", "") or "").strip().lower()
     if stored_mode not in {"uri", "items"}:
-        stored_mode = "items" if str(metadata_row.get("codelist_items", "") or "").strip() else "uri"
+        stored_mode = "items" if str(metadata_row.get("codelist_details", "") or "").strip() else "uri"
 
     signature = _codelist_signature(
         series,
         stored_mode,
         str(metadata_row.get("codelist_uri", "") or ""),
-        metadata_row.get("codelist_items", ""),
+        metadata_row.get("codelist_details", ""),
     )
     if st.session_state.get(sync_key) != signature:
         st.session_state[mode_key] = "Whole codelist URI" if stored_mode == "uri" else "Annotate dataset values"
@@ -858,7 +892,7 @@ def _summarize_codelist_metadata_row(row: pd.Series) -> tuple[str, str]:
 
     mode = str(row.get("codelist_annotation_mode", "") or "").strip().lower()
     codelist_uri = str(row.get("codelist_uri", "") or "").strip()
-    parsed_items = _parse_codelist_items(row.get("codelist_items", ""))
+    parsed_items = _parse_codelist_items(row.get("codelist_details", ""))
 
     if mode == "uri" and codelist_uri:
         return "Whole codelist URI", codelist_uri
@@ -942,7 +976,6 @@ def _regex_group_editor_df(
             if name in existing_indexed.index:
                 row_values = existing_indexed.loc[name]
                 derived_df.at[idx, "column_type"] = row_values.get("column_type", "")
-                derived_df.at[idx, "column_format"] = row_values.get("column_format", "")
 
     return derived_df[["name", "column_type", "column_format"]].copy()
 
@@ -951,7 +984,7 @@ def _build_metadata_summary_df(metadata_df: pd.DataFrame) -> pd.DataFrame:
     summary_df = _ensure_codelist_metadata_columns(metadata_df)
     codelist_summaries = summary_df.apply(_summarize_codelist_metadata_row, axis=1, result_type="expand")
     codelist_summaries.columns = ["codelist_annotation", "codelist_details"]
-    summary_df = pd.concat([summary_df.copy(), codelist_summaries], axis=1)
+    summary_df[["codelist_annotation", "codelist_details"]] = codelist_summaries
 
     ordered_columns = [
         "name",
@@ -1666,7 +1699,7 @@ def pick_primary_key(headers: List[str], rows_sample: List[Dict[str,Any]]) -> Op
 
     return None
 
-# -------------------- UI --------------------
+# PIN -------------------- UI --------------------
 
 st.title("📖 STEP 1 : input of information")
 
@@ -1795,8 +1828,9 @@ if _need_processing:
     st.session_state["_input_signature"] = current_input_signature
 elif "tabular_data_dict" in st.session_state:
     # Signature unchanged or navigating back: skip all file I/O, restore from session state
-    tabular_dict = {k: df.copy() for k, df in st.session_state["tabular_data_dict"].items()}
-    filename_dict = dict(st.session_state.get("filename_dict", {}))
+    input_tables = st.session_state.get("input_tabular_data_dict", st.session_state["tabular_data_dict"])
+    tabular_dict = {k: df.copy() for k, df in input_tables.items()}
+    filename_dict = dict(st.session_state.get("input_filename_dict", st.session_state.get("filename_dict", {})))
     zipped_context_files = list(st.session_state.get("remote_context_files_from_zip", []))
     remote_imported_metadata_by_filename = dict(st.session_state.get("imported_metadata_by_filename_remote", {}))
     if mode == 'linked':
@@ -2111,6 +2145,8 @@ with col2:
 # If a dataframe is present (uploaded or merged), show preview and build metadata
 if tabular_dict:
 
+    st.session_state["input_tabular_data_dict"] = {key: df.copy() for key, df in tabular_dict.items()}
+    st.session_state["input_filename_dict"] = dict(filename_dict)
     st.markdown(""" --- """)
     st.markdown(f"### Data preview")
     st.caption("HINT: SHIFT+scroll to navigate the tabs horizontally if needed.")
@@ -2166,22 +2202,23 @@ if tabular_dict:
                 "Discard this table; it doesn't contain tabular data to be annotated",
                 help = "Use this toggle if the table is not relevant for annotation. It won't be considered in further processing.",
                 key=discard_toggle_key,
+                value=key in st.session_state.get("discarded_table_keys", set()),
             )
-            if not discard_table:
-                st.session_state.pop(discard_toggle_key, None)
 
+            context_name = key if key.lower().endswith(".csv") else f"{key}.csv"
             move_to_context = st.toggle(
                 "Move table to context tables",
                 help = "If this table doesn't contain core tabular data but rather contextual information in a tabular format, you can move it to the context tables. It will later help the LLM to understand the context better.",
                 key=move_toggle_key,
+                value=any(
+                    getattr(f, "source", None) == "table" and getattr(f, "name", None) == context_name
+                    for f in st.session_state["context_files"]
+                ),
             )
-            if not move_to_context:
-                st.session_state.pop(move_toggle_key, None)
 
             if discard_table and move_to_context:
                 st.warning("Both toggles are enabled. This table will be discarded from further investigation.")
                 move_to_context = False
-                st.session_state.pop(move_toggle_key, None)
 
             if discard_table:
                 tables_to_discard.add(key)
@@ -2219,7 +2256,11 @@ if tabular_dict:
                 st.session_state[meta_key] = {}
 
             if key not in st.session_state[meta_key]: 
-                st.session_state[meta_key][key] = build_metadata_df_from_df(df)
+                excluded_metadata = st.session_state.get("excluded_table_metadata", {})
+                if key in excluded_metadata:
+                    st.session_state[meta_key][key] = excluded_metadata.pop(key)
+                else:
+                    st.session_state[meta_key][key] = build_metadata_df_from_df(df)
 
             imported_metadata_by_filename = st.session_state.get("imported_metadata_by_filename", {})
             import_signature_key = f"editor_import_signature_{key}"
@@ -2315,7 +2356,7 @@ if tabular_dict:
                 continue
 
 
-
+            # Edit the datatype and format for each column
             st.markdown("#### Datatype")
             st.caption(
                 "Format hints: use standard date/time patterns for temporal columns, and a regex only for non-date text patterns such as codes or identifiers."
@@ -2326,10 +2367,19 @@ if tabular_dict:
 
             datatype_widget_key = f"editor_{key}_datatype_v2"
             datatype_baseline_key = f"editor_baseline_{key}_datatype"
-            if datatype_widget_key not in st.session_state or datatype_baseline_key not in st.session_state:
-                source_rows = current_metadata_df[current_metadata_df["name"].isin(df.columns)]
-                st.session_state[datatype_baseline_key] = _build_datatype_editor_df(source_rows)
-
+            
+            # Build target baseline from current metadata (only original + parent columns)
+            # This filters out virtual columns created by regex extraction
+            derived_from = current_metadata_df.get("derived_from", pd.Series([""] * len(current_metadata_df))).fillna("").astype(str).str.strip()
+            is_original = (derived_from == "") | (derived_from == "<self>")
+            source_rows = current_metadata_df[is_original & current_metadata_df["name"].isin(df.columns)]
+            
+            
+            # Initialize baseline on first load only - no need to rebuild after regex extraction
+            # because the filtered set of original+parent columns doesn't change
+            if datatype_baseline_key not in st.session_state:
+                baseline_df = _build_datatype_editor_df(source_rows)
+                st.session_state[datatype_baseline_key] = baseline_df
             
             edited_datatype_df = st.data_editor(
                 st.session_state[datatype_baseline_key],
@@ -2347,6 +2397,8 @@ if tabular_dict:
                     ),
                 },
             )
+            
+            # Apply edits to metadata
             metadata_df_current = current_metadata_df.copy()
             for _, edited_row in edited_datatype_df.iterrows():
                 row_mask = metadata_df_current["name"] == edited_row["name"]
@@ -2356,13 +2408,18 @@ if tabular_dict:
 
             # Feedback block for regex validation
             regex_feedback_rows = []
-            for _, row in metadata_df_current[["name", "column_type", "column_format"]].dropna(subset=["name"]).iterrows():
+            for _, row in metadata_df_current[["name", "column_type", "column_format", "derived_from"]].dropna(subset=["name"]).iterrows():
                 column_name = str(row.get("name") or "").strip()
                 column_type = str(row.get("column_type") or "").strip()
                 pattern = str(row.get("column_format") or "").strip()
+                derived_from = str(row.get("derived_from") or "").strip()
 
 
                 if not column_name or not pattern or column_name not in df.columns:
+                    continue
+                # Skip ANY column that has derived_from set (virtual or parent) - only process true originals
+                # Must be explicitly empty, never "<self>" or a column name
+                if derived_from != "<self>" and derived_from != "":
                     continue
                 if not should_validate_regex_for_column_type(column_type):
                     continue
@@ -2405,9 +2462,10 @@ if tabular_dict:
                         pattern,
                         source_values=source_values,
                     )
+
                     if not derived_group_df.empty:
                         st.markdown(f"**Column_format groups for `{column_name}`**")
-                        st.caption("Each capture group becomes a derived column. Set its datatype and format below to annotate the extracted values.")
+                        st.caption("Each capture group becomes a derived column. Set its datatype below; its format is derived from the source regex.")
 
                         unique_groups = list(dict.fromkeys(tuple(values) for values in result["groups"] if values))
                         container = st.container(border=True)
@@ -2435,11 +2493,17 @@ if tabular_dict:
                         group_baseline_key = f"editor_regex_group_baseline_{key}_{column_name}_{pattern_hash}"
                         if group_editor_key not in st.session_state or group_baseline_key not in st.session_state:
                             st.session_state[group_baseline_key] = derived_group_df.copy()
+                        elif not st.session_state[group_baseline_key][["name", "column_format"]].equals(
+                            derived_group_df[["name", "column_format"]]
+                        ):
+                            st.session_state[group_baseline_key] = derived_group_df.copy()
+
+
                         edited_group_df = st.data_editor(
                             st.session_state[group_baseline_key],
                             width="stretch",
                             key=group_editor_key,
-                            disabled=["name"],
+                            disabled=["name","column_format"],
                             hide_index=True,
                             column_config={
                                 "name": st.column_config.TextColumn("name"),
@@ -2447,17 +2511,54 @@ if tabular_dict:
                                 "column_format": st.column_config.TextColumn("column_format"),
                             },
                         )
-                        prefix = f"{str(column_name).strip()}.$"
+                        
+                        # Apply the edits from the data_editor to the metadata
+                        # Update column_type and column_format for each edited row
                         for _, edited_row in edited_group_df.iterrows():
                             row_mask = metadata_df_current["name"] == edited_row["name"]
-                            for column in ("column_type", "column_format"):
-                                metadata_df_current.loc[row_mask, column] = edited_row[column]
+                            if row_mask.any():
+                                for column in ("column_type", "column_format"):
+                                    metadata_df_current.loc[row_mask, column] = edited_row[column]
+                        
+                        # Create checkpoint before first regex extraction
+                        checkpoint_key_before_regex = f"metadata_df_checkpoint_before_regex_{key}"
+                        if checkpoint_key_before_regex not in st.session_state:
+                            st.session_state[checkpoint_key_before_regex] = metadata_df_current.copy()
+                        
+                        # Apply regex extraction with the updated metadata
+                        updated_metadata, updated_data = apply_regex_extraction(
+                            metadata_df_current,
+                            column_name,
+                            pattern,
+                            df,
+                        )
+
+                        # Update session state
+                        metadata_df_current = updated_metadata.copy()
                         st.session_state[meta_key][key] = metadata_df_current.copy()
+                        
+                        df = updated_data
+                        tabular_dict[key] = df
+                        st.session_state[key] = df.copy()
+                        
+                        # # Refresh datatype editor baseline
+                        # datatype_baseline_key = f"editor_baseline_{key}_datatype"
+                        # if datatype_baseline_key in st.session_state:
+                        #     # Filter to only original columns: either never-touched (derived_from="") or parents (derived_from="<self>")
+                        #     # Exclude virtual columns (derived_from="column_name")
+                        #     derived_from = metadata_df_current.get("derived_from", pd.Series([""] * len(metadata_df_current))).fillna("").astype(str).str.strip()
+                        #     is_original = (derived_from == "") | (derived_from == "<self>")
+                        #     st.session_state[datatype_baseline_key] = _build_datatype_editor_df(
+                        #         metadata_df_current[is_original & metadata_df_current["name"].isin(updated_data.columns)]
+                        #     )
+            
 
+
+            # Virtual columns have derived_from="source_column_name" (not empty and not "<self>")
             codelist_rows = metadata_df_current[
-                metadata_df_current["column_type"].fillna("").astype(str).str.strip().str.lower() == "codelist"
+                (metadata_df_current["column_type"].fillna("").astype(str).str.strip().str.lower() == "codelist")
+                & (metadata_df_current["derived_from"].fillna("").astype(str).str.strip() != "<self>")  # Not a parent marker
             ]
-
             
             if not codelist_rows.empty:
                 st.markdown("#### Codelist annotation")
@@ -2466,16 +2567,17 @@ if tabular_dict:
                 # Iterate over the columns indicated as codelists
                 for _, codelist_row in codelist_rows.iterrows():
                     column_name = str(codelist_row["name"])
-                    if column_name not in df.columns:
-                        continue
 
                     row_index = metadata_df_current.index[metadata_df_current["name"] == column_name][0]
                     current_codelist_row = metadata_df_current.loc[row_index].copy()
-                    state_keys = _sync_codelist_form_state(key, column_name, df[column_name], current_codelist_row)
+                    
+                    # For virtual columns (regex groups), use empty series since they don't exist in df yet
+                    column_series = df[column_name] if column_name in df.columns else pd.Series([], dtype="object")
+                    state_keys = _sync_codelist_form_state(key, column_name, column_series, current_codelist_row)
 
                     # Display an expander for each codelist column to allow annotation
-                    with st.expander(f"{column_name}", expanded=True):
-
+                    with st.expander(f"{column_name}"):
+                        
                         # selector between whole codelist URI and individual value annotation
                         mode_label = st.radio(
                             "How do you want to annotate this codelist?",
@@ -2485,11 +2587,10 @@ if tabular_dict:
                         )
 
                         edited_items_df = pd.DataFrame()
-                        current_uri_value = ""
                         if mode_label == "Whole codelist URI":
                             current_uri_value = st.text_input(
                                 "Codelist URI",
-                                key=state_keys["uri_key"],
+                                #key=state_keys["uri_key"], -> source of evil
                                 placeholder=f"https://example.org/codelists/{column_name}",
                             )
                             uri_candidate = str(current_uri_value or "").strip()
@@ -2500,22 +2601,29 @@ if tabular_dict:
                             row_changed = (
                                 str(current_codelist_row.get("codelist_annotation_mode", "") or "").strip() != "uri"
                                 or str(current_codelist_row.get("codelist_uri", "") or "").strip() != str(current_uri_value or "").strip()
-                                or str(current_codelist_row.get("codelist_items", "") or "").strip() != ""
+                                or str(current_codelist_row.get("codelist_details", "") or "").strip() != ""
                             )
                             if row_changed and uri_is_valid:
+                                # Sync the form state value back to metadata
                                 metadata_df_current.at[row_index, "codelist_annotation_mode"] = "uri"
                                 metadata_df_current.at[row_index, "codelist_uri"] = str(current_uri_value or "").strip()
-                                metadata_df_current.at[row_index, "codelist_items"] = ""
+                                metadata_df_current.at[row_index, "codelist_details"] = ""
+                                
                                 st.session_state[meta_key][key] = metadata_df_current.copy()
                                 updated_row = st.session_state[meta_key][key].loc[row_index]
+                                
+                                # For virtual columns, use empty series since they don't exist in df
+                                column_series = df[column_name] if column_name in df.columns else pd.Series([], dtype="object")
                                 st.session_state[state_keys["sync_key"]] = _codelist_signature(
-                                    df[column_name],
+                                    column_series,
                                     updated_row.get("codelist_annotation_mode", ""),
                                     updated_row.get("codelist_uri", ""),
-                                    updated_row.get("codelist_items", ""),
+                                    updated_row.get("codelist_details", ""),
                                 )
                         else:
-                            item_rows = _build_codelist_annotation_rows(df[column_name], current_codelist_row.get("codelist_items", ""))
+                            # For virtual columns, use empty series since they don't exist in df
+                            column_series = df[column_name] if column_name in df.columns else pd.Series([], dtype="object")
+                            item_rows = _build_codelist_annotation_rows(column_series, current_codelist_row.get("codelist_details", ""))
                             mode_changed = (
                                 str(current_codelist_row.get("codelist_annotation_mode", "") or "").strip() != "items"
                                 or str(current_codelist_row.get("codelist_uri", "") or "").strip() != ""
@@ -2523,13 +2631,17 @@ if tabular_dict:
                             if mode_changed:
                                 metadata_df_current.at[row_index, "codelist_annotation_mode"] = "items"
                                 metadata_df_current.at[row_index, "codelist_uri"] = ""
+                                
                                 st.session_state[meta_key][key] = metadata_df_current.copy()
                                 updated_row = st.session_state[meta_key][key].loc[row_index]
+                                
+                                # For virtual columns, use empty series since they don't exist in df
+                                column_series = df[column_name] if column_name in df.columns else pd.Series([], dtype="object")
                                 st.session_state[state_keys["sync_key"]] = _codelist_signature(
-                                    df[column_name],
+                                    column_series,
                                     updated_row.get("codelist_annotation_mode", ""),
                                     updated_row.get("codelist_uri", ""),
-                                    updated_row.get("codelist_items", ""),
+                                    updated_row.get("codelist_details", ""),
                                 )
                             if item_rows.empty:
                                 st.info("This column currently has no non-empty values to annotate.")
@@ -2559,18 +2671,24 @@ if tabular_dict:
                             if not edited_items_normalized.equals(baseline_items_df):
                                 metadata_df_current.at[row_index, "codelist_annotation_mode"] = "items"
                                 metadata_df_current.at[row_index, "codelist_uri"] = ""
-                                metadata_df_current.at[row_index, "codelist_items"] = _serialize_codelist_items(edited_items_df)
+                                metadata_df_current.at[row_index, "codelist_details"] = _serialize_codelist_items(edited_items_df)
 
                                 st.session_state[meta_key][key] = metadata_df_current.copy()
                                 updated_row = st.session_state[meta_key][key].loc[row_index]
+                                
+                                # For virtual columns, use empty series since they don't exist in df
+                                column_series = df[column_name] if column_name in df.columns else pd.Series([], dtype="object")
                                 st.session_state[state_keys["sync_key"]] = _codelist_signature(
-                                    df[column_name],
+                                    column_series,
                                     updated_row.get("codelist_annotation_mode", ""),
                                     updated_row.get("codelist_uri", ""),
-                                    updated_row.get("codelist_items", ""),
+                                    updated_row.get("codelist_details", ""),
                                 )
 
                 st.session_state[meta_key][key] = _ensure_codelist_metadata_columns(st.session_state[meta_key][key]).copy()
+
+            # Reload metadata_df_current to reflect all codelist annotation edits
+            metadata_df_current = st.session_state[meta_key][key].copy()
 
     context_tables_added = 0
     if tables_to_context:
@@ -2616,10 +2734,13 @@ if tabular_dict:
     ]
 
     tables_to_remove = tables_to_discard.union(tables_to_context)
+    st.session_state["discarded_table_keys"] = tables_to_discard
+    excluded_metadata = st.session_state.setdefault("excluded_table_metadata", {})
     for key in tables_to_remove:
         tabular_dict.pop(key, None)
         filename_dict.pop(key, None)
-        st.session_state[meta_key].pop(key, None)
+        if key in st.session_state[meta_key]:
+            excluded_metadata[key] = st.session_state[meta_key].pop(key)
 
     _persist_ingested_tabular_state(
         tabular_dict,
@@ -2645,8 +2766,13 @@ if tabular_dict:
         metadata_tabs = st.tabs(metadata_table_keys)
         for metadata_tab, table_key in zip(metadata_tabs, metadata_table_keys):
             with metadata_tab:
+                # Filter: Show only virtual columns (or rows without derived_from) in metadata summary
+                # Hide parent markers (derived_from="<self>") which are parent columns that generated virtual ones
+                filtered_metadata = metadata_tables[table_key][
+                    metadata_tables[table_key]["derived_from"].fillna("").astype(str).str.strip() != "<self>"
+                ]
                 st.dataframe(
-                    _build_metadata_summary_df(metadata_tables[table_key]),
+                    _build_metadata_summary_df(filtered_metadata),
                     width='stretch',
                     hide_index=True,
                 )
