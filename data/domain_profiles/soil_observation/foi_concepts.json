@@ -1,0 +1,49 @@
+{
+  "domain": "soil_observation",
+  "kind": "feature_of_interest_concepts",
+  "version": "1.0",
+  "concepts": [
+    {
+      "tag": "site",
+      "label": "Site",
+      "concept_uri": "http://w3id.org/glosis/model/iso28258/2013/Site",
+      "description": "GloSIS class Site.",
+      "aliases": ["sampling site"]
+    },
+    {
+      "tag": "plot",
+      "label": "Plot",
+      "concept_uri": "http://w3id.org/glosis/model/iso28258/2013/Plot",
+      "description": "GloSIS class Plot.",
+      "aliases": ["sampling plot"]
+    },
+    {
+      "tag": "profile",
+      "label": "Profile",
+      "concept_uri": "http://w3id.org/glosis/model/iso28258/2013/Profile",
+      "description": "GloSIS class Profile.",
+      "aliases": []
+    },
+    {
+      "tag": "profile_element",
+      "label": "ProfileElement",
+      "concept_uri": "http://w3id.org/glosis/model/iso28258/2013/ProfileElement",
+      "description": "GloSIS class ProfileElement.",
+      "aliases": ["profile element"]
+    },
+    {
+      "tag": "surface",
+      "label": "Surface",
+      "concept_uri": "http://w3id.org/glosis/model/iso28258/2013/Surface",
+      "description": "GloSIS class Surface.",
+      "aliases": []
+    },
+    {
+      "tag": "SF_SamplingFeature",
+      "label": "Specimen",
+      "concept_uri": "http://www.w3.org/ns/sosa/Sample",
+      "description": "SOSAMaterialSample.",
+      "aliases": ["sampling feature", "SF_SamplingFeature"]
+    }
+  ]
+}
