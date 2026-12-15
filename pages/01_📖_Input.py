@@ -82,9 +82,6 @@ SESSION_RESET_KEYS = [
     "vocab_row_selection",
     "vocab_row_selection_status",
     "df_selection_keywords",
-    "_linked_site_df",
-    "_linked_obs_df",
-    "_linked_obs_filename",
     "imported_metadata_by_filename",
     "imported_metadata_by_filename_remote",
 ]
@@ -1723,7 +1720,7 @@ st.markdown("""
 
 st.markdown(""" --- """)
 
-mode = st.radio("Input mode", options=["single CSV", "linked", "excel", "url - zenodo", "url - github"], index=0, horizontal=True, key='input_mode')
+mode = st.radio("Input mode", options=["single CSV", "multiple CSVs", "excel", "url - zenodo", "url - github"], index=0, horizontal=True, key='input_mode')
 
 
 ## Different methods to convey the information
@@ -1737,8 +1734,6 @@ if button_A:
 
 # Placeholders for data
 uploaded_df = None
-site_df = None
-obs_df = None
 
 # File upload UI
 col1, col2 = st.columns([1, 1])
@@ -1752,8 +1747,7 @@ url_input = ""
 _filename = None
 _record_id = None
 _uploaded = None
-_site_file = None
-_obs_file = None
+_uploaded_csv_files = []
 _excel_file = None
 _github_urls: list[str] = []
 _github_urls_input = ""
@@ -1767,14 +1761,15 @@ with col1:
         if _uploaded:
             upload_tokens.append(f"csv:{_uploaded.name}:{_uploaded.size}")
 
-    elif mode == 'linked':
-        _site_file = st.file_uploader("Upload Sites CSV (locations)", type=['csv'], key='site_upload')
-        _obs_file = st.file_uploader("Upload Observations CSV", type=['csv'], key='obs_upload')
-        _filename = _obs_file.name if _obs_file else None
-        if _site_file:
-            upload_tokens.append(f"csv:{_site_file.name}:{_site_file.size}")
-        if _obs_file:
-            upload_tokens.append(f"csv:{_obs_file.name}:{_obs_file.size}")
+    elif mode == 'multiple CSVs':
+        _uploaded_csv_files = st.file_uploader(
+            "Upload CSV files",
+            type=['csv'],
+            accept_multiple_files=True,
+            key='multiple_csv_upload',
+        )
+        for uploaded_csv in _uploaded_csv_files:
+            upload_tokens.append(f"csv:{uploaded_csv.name}:{uploaded_csv.size}")
 
     elif mode == 'excel':
         _excel_file = st.file_uploader("Upload Excel workbook", type=['xlsx', 'xls'], key='excel_upload')
@@ -1846,12 +1841,6 @@ elif "tabular_data_dict" in st.session_state:
     filename_dict = dict(st.session_state.get("input_filename_dict", st.session_state.get("filename_dict", {})))
     zipped_context_files = list(st.session_state.get("remote_context_files_from_zip", []))
     remote_imported_metadata_by_filename = dict(st.session_state.get("imported_metadata_by_filename_remote", {}))
-    if mode == 'linked':
-        site_df = st.session_state.get("_linked_site_df")
-        obs_df = st.session_state.get("_linked_obs_df")
-        if _filename is None:
-            _filename = st.session_state.get("_linked_obs_filename")
-
 # ---------- Phase 3: file I/O — only runs when input actually changed ----------
 if _need_processing:
     remote_imported_metadata_by_filename = {}
@@ -1865,24 +1854,24 @@ if _need_processing:
             except Exception as e:
                 st.error(f"Failed to read CSV: {e}")
 
-    elif mode == 'linked':
-        if _site_file:
+    elif mode == 'multiple CSVs':
+        for uploaded_csv in _uploaded_csv_files:
             try:
-                raw = _site_file.getvalue()
-                site_df = read_csvBytes_with_sniffer(raw)
-                filename_dict[_site_file.name] = _site_file.name
-                st.session_state["_linked_site_df"] = site_df
+                raw = uploaded_csv.getvalue()
+                uploaded_df = read_csvBytes_with_sniffer(raw)
+                table_key = uploaded_csv.name
+                if table_key in tabular_dict:
+                    stem, separator, extension = table_key.rpartition(".")
+                    stem = stem if separator else table_key
+                    extension = f".{extension}" if separator else ""
+                    duplicate_index = 2
+                    while f"{stem} ({duplicate_index}){extension}" in tabular_dict:
+                        duplicate_index += 1
+                    table_key = f"{stem} ({duplicate_index}){extension}"
+                tabular_dict[table_key] = uploaded_df
+                filename_dict[table_key] = uploaded_csv.name
             except Exception as e:
-                st.error(f"Failed to read sites CSV: {e}")
-        if _obs_file:
-            try:
-                raw = _obs_file.getvalue()
-                obs_df = read_csvBytes_with_sniffer(raw)
-                filename_dict[_obs_file.name] = _obs_file.name
-                st.session_state["_linked_obs_df"] = obs_df
-                st.session_state["_linked_obs_filename"] = _obs_file.name
-            except Exception as e:
-                st.error(f"Failed to read observations CSV: {e}")
+                st.error(f"Failed to read CSV '{uploaded_csv.name}': {e}")
 
     elif mode == 'excel':
         if _excel_file:
@@ -2102,31 +2091,6 @@ with col2:
     )
     if 'metadata_df' not in st.session_state or metadata_file is None:
             myinfo.info("The metadata files are optional but each file should contain at least a **'name'** column matching the headers of the uploaded data. Optionally, they can include columns such as **'column_type'**, **'concept'**, **'unit'**, **'method'**, and **'description'** for additional annotations.")
-
-# Handle linked mode linking columns
-if mode == 'linked' and site_df is not None and obs_df is not None:
-    st.write("### Select linking columns")
-    site_cols = list(site_df.columns)
-    obs_cols = list(obs_df.columns)
-    site_id_col = st.selectbox("ID column (sites)", options=[''] + site_cols, key='site_id_col_select')
-    obs_fk_col = st.selectbox("Foreign key column (observations)", options=[''] + obs_cols, key='obs_fk_col_select')
-    if site_id_col and obs_fk_col:
-        st.write("Preview of linked join (left on observations -> sites):")
-        try:
-            merged = obs_df.merge(site_df, left_on=obs_fk_col, right_on=site_id_col, how='left', suffixes=('_obs', '_site'))
-            st.dataframe(merged.head(5))
-            uploaded_df = merged  # use merged for building metadata
-            if _filename:
-                tabular_dict[_filename] = uploaded_df
-                filename_dict[_filename] = _filename
-                _persist_ingested_tabular_state(
-                    tabular_dict,
-                    filename_dict,
-                    zipped_context_files,
-                    remote_imported_metadata_by_filename,
-                )
-        except Exception as e:
-            st.error(f"Failed to merge tables: {e}")
 
 meta_key = f"metadata_df"
 if meta_key not in st.session_state or not isinstance(st.session_state.get(meta_key), dict):
