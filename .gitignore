@@ -5,6 +5,10 @@
 data/*_cache.json
 Graveyard/*_cache.json
 
+# file exclusion
+*.todo
+tests/
+
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
