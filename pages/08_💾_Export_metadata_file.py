@@ -2,12 +2,14 @@ import streamlit as st
 import pandas as pd
 import io
 import json
+import hashlib
 import ast
 import zipfile
 import re
 import socket
 import uuid
 from urllib.parse import quote as _url_quote
+from urllib.parse import urlsplit
 import threading
 import tempfile
 import time
@@ -22,6 +24,8 @@ from rdflib.namespace import XSD
 
 from ui.blocks import add_Soilwise_logo, add_Soilwise_contact_sidebar, add_clear_cache_button
 from util.csvw_profile_api import build_csvw_from_app_metadata
+from util.rml_profile_api import build_rml, to_yarrrml
+from util.rml_execution import generate_rdf_from_rml
 from util.metadata import (
     build_combined_metadata_export,
     build_relationship_summary_from_metadata,
@@ -52,6 +56,8 @@ Export your annotated metadata in various standardized formats:
 - **CSV**: Simple tabular format for spreadsheets
 - **TableSchema JSON**: Frictionless Data standard format
 - **CSVW JSON**: W3C CSV on the Web format
+- **RML and YARRRML**: Reusable mappings from CSV data to RDF
+- **RDF**: RDF data generated from your tables using RML or CSVW
 - **MCF YAML**: pygeometa Metadata Control File (ISO 19115 / OGC)
 """)
 
@@ -84,6 +90,28 @@ def download_bytes(content: bytes, filename: str, mime: str = 'application/octet
 
 def _safe_filename_component(value: str, fallback: str = "export") -> str:
     return safe_filename_component(value, fallback=fallback)
+
+
+def _validate_mapping_base_uri(base_uri: str) -> str:
+    parsed = urlsplit(base_uri.strip())
+    if (parsed.scheme not in {"http", "https"} or not parsed.netloc
+            or parsed.query or parsed.fragment
+            or any(character.isspace() for character in base_uri)):
+        raise ValueError("The mapping base URI must be an absolute HTTP(S) URI without a query or fragment.")
+    return base_uri.strip()
+
+
+def _rml_rdf_signature(metadata_signature: str, tables: dict, table_keys) -> str:
+    digest = hashlib.sha256(metadata_signature.encode("utf-8"))
+    for key in table_keys:
+        frame = tables.get(key)
+        digest.update(str(key).encode("utf-8"))
+        if isinstance(frame, pd.DataFrame):
+            digest.update(repr((frame.columns.tolist(), frame.dtypes.astype(str).tolist())).encode("utf-8"))
+            digest.update(pd.util.hash_pandas_object(frame, index=True).values.tobytes())
+        else:
+            digest.update(b"missing")
+    return digest.hexdigest()
 
 
 
@@ -1769,7 +1797,7 @@ if _sosa_mode:
     _base_url = st.text_input(
         "Base URL for resource identifiers",
         value=_default_base,
-        placeholder="https://example.org/dataset/",
+        placeholder="https://soilwise.eu/data",
         help=(
             "URI prefix for all Observation / FOI / QuantityValue nodes.  \n"
             "The source filename is retained in each table's identifier path.  \n"
@@ -1821,10 +1849,139 @@ if isinstance(last_csvw_export, dict):
 
 st.divider()
 
+# ==================== RML AND YARRRML ====================
+st.markdown("#### RML and YARRRML mappings")
+st.caption(
+    "Generate reusable mappings for all annotated tables. RDF export below can use RML or CSVW."
+)
+mapping_base_uri = st.text_input(
+    "Base URI for mapping resource identifiers",
+    value="https://soilwise.eu/data",
+    key="mapping_base_uri",
+)
+st.caption(
+    "Enter the CSV locations the mapping processor will read. Excel sheets and ZIP members "
+    "must first be exported as separate CSV files."
+)
+mapping_sources = {}
+for mapping_table in st.session_state[meta_key]:
+    original_source = str(st.session_state.get("filename_dict", {}).get(mapping_table, ""))
+    if urlsplit(original_source).path.lower().endswith(".csv"):
+        default_source = original_source
+    elif str(mapping_table).lower().endswith(".csv"):
+        default_source = str(mapping_table)
+    else:
+        default_source = f"{_safe_filename_component(mapping_table, 'table')}.csv"
+    mapping_sources[mapping_table] = st.text_input(
+        f"CSV source for {mapping_table}",
+        value=default_source,
+        key=f"mapping_source_{mapping_table}",
+    )
+
+mapping_metadata = {
+    table: frame.loc[~parent_column_mask(frame)].astype(object).where(
+        pd.notna(frame.loc[~parent_column_mask(frame)]), None
+    ).to_dict(orient="records")
+    for table, frame in st.session_state[meta_key].items()
+}
+mapping_signature = json.dumps(
+    [mapping_metadata, mapping_base_uri, mapping_sources], sort_keys=True, default=str
+)
+mapping_columns = st.columns(2)
+for mapping_format, column in zip(("RML", "YARRRML"), mapping_columns):
+    state_key = f"last_{mapping_format.lower()}_mapping_export"
+    if column.button(f"Generate {mapping_format}", key=f"generate_{mapping_format.lower()}"):
+        st.session_state.pop(state_key, None)
+        try:
+            st.write("#DEBUG")
+            st.write(
+                "Building RML with metadata:", mapping_metadata,
+                "base URI:", mapping_base_uri,
+                "sources:", mapping_sources
+            )
+            mapping_result = build_rml(
+                mapping_metadata,
+                base_uri=_validate_mapping_base_uri(mapping_base_uri),
+                sources=mapping_sources,
+            )
+            mapping_text = mapping_result["rml"]
+            if mapping_format == "YARRRML":
+                mapping_text = to_yarrrml(mapping_text)
+            st.session_state[state_key] = {
+                "signature": mapping_signature,
+                "content": mapping_text,
+                "warnings": mapping_result["warnings"],
+            }
+        except Exception as error:
+            st.error(f"Could not generate {mapping_format}: {error}")
+
+    last_mapping_export = st.session_state.get(state_key)
+    if isinstance(last_mapping_export, dict) and last_mapping_export["signature"] == mapping_signature:
+        with column:
+            for warning in last_mapping_export["warnings"]:
+                message = f"{warning['field']}: {warning['message']}"
+                if warning["severity"] == "WARN":
+                    st.warning(message)
+                else:
+                    st.info(message)
+            is_rml = mapping_format == "RML"
+            download_bytes(
+                last_mapping_export["content"].encode("utf-8"),
+                "mapping.rml.ttl" if is_rml else "mapping.yarrrml.yml",
+                "text/turtle" if is_rml else "application/yaml",
+            )
+            with st.expander(f"Preview {mapping_format} mapping"):
+                st.code(last_mapping_export["content"], language="turtle" if is_rml else "yaml")
+
+st.divider()
+
 # ==================== RDF ====================
 st.markdown("#### 4️⃣ RDF")
-st.caption("Resource Description Framework format - [Learn more](https://www.w3.org/RDF/)")
+st.caption("Generate RDF data from your tables - [Learn more](https://www.w3.org/RDF/)")
 
+tabular_data_dict = st.session_state.get("tabular_data_dict", {})
+st.markdown("##### RDF from RML")
+st.caption(
+    "Runs RMLMapper on the full session tables using the mapping base URI above. "
+    "The first run may download RMLMapper; Java is required."
+)
+run_rml_rdf = st.button("Generate RDF from RML", key="rml_rdf_button")
+last_rml_rdf = st.session_state.get("last_rml_rdf_export")
+if run_rml_rdf or isinstance(last_rml_rdf, dict):
+    try:
+        rml_rdf_signature = _rml_rdf_signature(mapping_signature, tabular_data_dict, mapping_metadata)
+        if run_rml_rdf:
+            st.session_state.pop("last_rml_rdf_export", None)
+            last_rml_rdf = None
+            with st.spinner("Generating RDF with RMLMapper..."):
+                rdf_text, rml_warnings = generate_rdf_from_rml(
+                    mapping_metadata,
+                    tabular_data_dict,
+                    _validate_mapping_base_uri(mapping_base_uri),
+                )
+            last_rml_rdf = {
+                "signature": rml_rdf_signature,
+                "content": rdf_text,
+                "warnings": rml_warnings,
+            }
+            st.session_state["last_rml_rdf_export"] = last_rml_rdf
+
+        if isinstance(last_rml_rdf, dict) and last_rml_rdf["signature"] == rml_rdf_signature:
+            for warning in last_rml_rdf["warnings"]:
+                message = f"{warning['field']}: {warning['message']}"
+                if warning["severity"] == "WARN":
+                    st.warning(message)
+                else:
+                    st.info(message)
+            if not last_rml_rdf["content"].strip():
+                st.warning("RMLMapper produced an empty RDF graph.")
+            download_bytes(last_rml_rdf["content"].encode("utf-8"), "rml_output.ttl", "text/turtle")
+            with st.expander("Preview RDF from RML"):
+                st.code(last_rml_rdf["content"], language="turtle")
+    except Exception as error:
+        st.error(f"Could not generate RDF from RML: {error}")
+
+st.markdown("##### RDF from CSVW")
 _rdf_sosa_mode = st.checkbox(
     "Enhanced SOSA RDF export",
     value=True,
@@ -1851,7 +2008,6 @@ if _rdf_sosa_mode:
         ),
     )
 
-tabular_data_dict = st.session_state.get("tabular_data_dict", {})
 rdf_table_sizes = {
     table_key: len(table_df)
     for table_key, table_df in tabular_data_dict.items()
@@ -2062,6 +2218,8 @@ st.info("""
 - **CSV**: Best for sharing with colleagues or importing into spreadsheet applications
 - **TableSchema**: Use when sharing data that follows Frictionless Data standards
 - **CSVW**: Ideal for semantic web and linked data applications
+- **RML / YARRRML**: Reusable mappings for transforming CSV data into RDF
+- **RDF**: Export your table data as Turtle using RML or CSVW
 - **MCF YAML**: pygeometa Metadata Control File for ISO 19115 / OGC metadata catalogues
 
 All formats preserve your metadata annotations and are ready for FAIR data publication.
