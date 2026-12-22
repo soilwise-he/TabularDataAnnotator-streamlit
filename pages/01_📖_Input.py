@@ -63,6 +63,7 @@ DATA_TYPE_OPTIONS = ['codelist',
 SESSION_RESET_KEYS = [
     "metadata_df",
     "column_bucket_snapshot",
+    "association_guess_state",
     "source_df_id",
     "metadata_df_id",
     "tabular_data_dict",
@@ -103,14 +104,6 @@ CODELIST_METADATA_COLUMNS = [
     "codelist_annotation_mode",
     "codelist_uri",
     "codelist_details",
-]
-
-DATATYPE_EDITOR_COLUMNS = [
-    "name",
-    "column_type",
-    "column_format",
-    "codelist_annotation",
-    #"codelist_details",
 ]
 
 IGNORED_REMOTE_CSV_FILENAMES = {
@@ -686,9 +679,7 @@ def build_metadata_df_from_df(df_origin: pd.DataFrame) -> pd.DataFrame:
             "method": "",
             "method_uri": "",
             "description": "",
-            "codelist_annotation_mode": "",
-            "codelist_uri": "",
-            "codelist_details": "",
+            "codespace": "",
         })
 
     return pd.DataFrame(cols)
@@ -696,6 +687,14 @@ def build_metadata_df_from_df(df_origin: pd.DataFrame) -> pd.DataFrame:
 
 def _ensure_codelist_metadata_columns(metadata_df: pd.DataFrame) -> pd.DataFrame:
     md = metadata_df.copy()
+    if "codespace" not in md.columns:
+        md["codespace"] = pd.Series([""] * len(md), dtype="object", index=md.index)
+    if not any(col in md.columns for col in CODELIST_METADATA_COLUMNS):
+        codespaces = md["codespace"].fillna("").astype(str).str.strip()
+        is_items = codespaces.str.startswith("[")
+        md["codelist_annotation_mode"] = is_items.map({True: "items", False: "uri"})
+        md["codelist_uri"] = codespaces.where(~is_items, "")
+        md["codelist_details"] = codespaces.where(is_items, "")
     for col in CODELIST_METADATA_COLUMNS:
         if col not in md.columns:
             md[col] = pd.Series([""] * len(md), dtype="object", index=md.index)
@@ -851,7 +850,6 @@ def _codelist_signature(series: pd.Series, mode: str, uri: str, items: object) -
     }
     return hashlib.sha256(json.dumps(signature_payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
 
-@st.cache_data()
 def _sync_codelist_form_state(table_key: str, column_name: str, series: pd.Series, metadata_row: pd.Series) -> dict[str, str]:
     mode_key = f"codelist_mode_{table_key}_{column_name}"
     uri_key = f"codelist_uri_{table_key}_{column_name}"
@@ -861,6 +859,9 @@ def _sync_codelist_form_state(table_key: str, column_name: str, series: pd.Serie
     stored_mode = str(metadata_row.get("codelist_annotation_mode", "") or "").strip().lower()
     if stored_mode not in {"uri", "items"}:
         stored_mode = "items" if str(metadata_row.get("codelist_details", "") or "").strip() else "uri"
+    if not str(metadata_row.get("codespace", "") or "").strip():
+        if st.session_state.get(mode_key) == "Annotate dataset values":
+            stored_mode = "items"
 
     signature = _codelist_signature(
         series,
@@ -868,10 +869,11 @@ def _sync_codelist_form_state(table_key: str, column_name: str, series: pd.Serie
         str(metadata_row.get("codelist_uri", "") or ""),
         metadata_row.get("codelist_details", ""),
     )
-    if st.session_state.get(sync_key) != signature:
+    if st.session_state.get(sync_key) != signature or mode_key not in st.session_state:
         st.session_state[mode_key] = "Whole codelist URI" if stored_mode == "uri" else "Annotate dataset values"
         st.session_state[uri_key] = str(metadata_row.get("codelist_uri", "") or "")
         st.session_state.pop(items_editor_key, None)
+        st.session_state.pop(f"codelist_items_baseline_{items_editor_key}", None)
         st.session_state[sync_key] = signature
 
     return {
@@ -880,33 +882,6 @@ def _sync_codelist_form_state(table_key: str, column_name: str, series: pd.Serie
         "items_editor_key": items_editor_key,
         "sync_key": sync_key,
     }
-
-
-def _summarize_codelist_metadata_row(row: pd.Series) -> tuple[str, str]:
-    column_type = str(row.get("column_type", "") or "").strip().lower()
-    if column_type != "codelist":
-        return "", ""
-
-    mode = str(row.get("codelist_annotation_mode", "") or "").strip().lower()
-    codelist_uri = str(row.get("codelist_uri", "") or "").strip()
-    parsed_items = _parse_codelist_items(row.get("codelist_details", ""))
-
-    if mode == "uri" and codelist_uri:
-        return "Whole codelist URI", codelist_uri
-    if mode == "items":
-        filtered_items = [
-            {
-                "value": value,
-                "description": str(item.get("description", "") or "").strip(),
-                "uri": str(item.get("uri", "") or "").strip(),
-            }
-            for value, item in parsed_items.items()
-            if str(item.get("description", "") or "").strip() or str(item.get("uri", "") or "").strip()
-        ]
-        if filtered_items:
-            return "Per value", json.dumps(filtered_items, ensure_ascii=False)
-        return "", ""
-    return "", ""
 
 
 def _build_datatype_editor_df(metadata_df: pd.DataFrame) -> pd.DataFrame:
@@ -978,17 +953,13 @@ def _regex_group_editor_df(
 
 
 def _build_metadata_summary_df(metadata_df: pd.DataFrame) -> pd.DataFrame:
-    summary_df = _ensure_codelist_metadata_columns(metadata_df)
-    codelist_summaries = summary_df.apply(_summarize_codelist_metadata_row, axis=1, result_type="expand")
-    codelist_summaries.columns = ["codelist_annotation", "codelist_details"]
-    summary_df[["codelist_annotation", "codelist_details"]] = codelist_summaries
+    summary_df = metadata_df.copy()
 
     ordered_columns = [
         "name",
         "column_type",
         "column_format",
-        "codelist_annotation",
-        "codelist_details",
+        "codespace",
         "concept_role",
         "concept",
         "concept_uri",
@@ -2239,6 +2210,9 @@ if tabular_dict:
                 else:
                     st.session_state[meta_key][key] = build_metadata_df_from_df(df)
 
+            st.session_state[meta_key][key] = normalize_metadata_columns(
+                {key: st.session_state[meta_key][key]}
+            )[key]
             imported_metadata_by_filename = st.session_state.get("imported_metadata_by_filename", {})
             import_signature_key = f"editor_import_signature_{key}"
             import_signature = None
@@ -2280,6 +2254,7 @@ if tabular_dict:
                             imported_match_rows.to_json(orient="split", date_format="iso").encode("utf-8")
                         ).hexdigest()
                     if import_signature and st.session_state.get(import_signature_key) != import_signature:
+                        imported_match_rows = normalize_metadata_columns({key: imported_match_rows})[key]
                         st.session_state[meta_key][key] = apply_new_metadata_info(
                             {key: imported_match_rows},
                             {key: st.session_state[meta_key][key]},
@@ -2571,7 +2546,7 @@ if tabular_dict:
                         if mode_label == "Whole codelist URI":
                             current_uri_value = st.text_input(
                                 "Codelist URI",
-                                #key=state_keys["uri_key"], -> source of evil
+                                key=state_keys["uri_key"], # -> source of evil
                                 placeholder=f"https://example.org/codelists/{column_name}",
                             )
                             uri_candidate = str(current_uri_value or "").strip()
@@ -2653,6 +2628,7 @@ if tabular_dict:
                                 metadata_df_current.at[row_index, "codelist_annotation_mode"] = "items"
                                 metadata_df_current.at[row_index, "codelist_uri"] = ""
                                 metadata_df_current.at[row_index, "codelist_details"] = _serialize_codelist_items(edited_items_df)
+                                st.session_state[items_baseline_key] = edited_items_df.copy()
 
                                 st.session_state[meta_key][key] = metadata_df_current.copy()
                                 updated_row = st.session_state[meta_key][key].loc[row_index]
@@ -2670,6 +2646,15 @@ if tabular_dict:
 
             # Reload metadata_df_current to reflect all codelist annotation edits
             metadata_df_current = st.session_state[meta_key][key].copy()
+            item_mode = metadata_df_current["codelist_annotation_mode"].eq("items")
+            metadata_df_current["codespace"] = (
+                metadata_df_current["codelist_uri"]
+                .where(~item_mode, metadata_df_current["codelist_details"])
+                .fillna("").astype(str).str.strip()
+            )
+            st.session_state[meta_key][key] = metadata_df_current.drop(
+                columns=CODELIST_METADATA_COLUMNS, errors="ignore"
+            )
 
     context_tables_added = 0
     if tables_to_context:
