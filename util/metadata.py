@@ -28,6 +28,7 @@ METADATA_COLUMN_ORDER = [
     "derived_from",
     "group_index",
     "fk_target",
+    "association_internal",
     "concept_role",
     "concept",
     "concept_uri",
@@ -37,9 +38,7 @@ METADATA_COLUMN_ORDER = [
     "method",
     "method_uri",
     "description",
-    "codelist_annotation_mode",
-    "codelist_uri",
-    "codelist_details",
+    "codespace",
 ]
 
 
@@ -154,11 +153,34 @@ def normalize_metadata_columns(metadata_dict: Dict) -> Dict:
             continue
 
         md = table_df.copy()
-        if "fk_target" not in md.columns:
-            md["fk_target"] = pd.Series([""] * len(md), dtype="object", index=md.index)
-        for col in ["codelist_annotation_mode", "codelist_uri", "codelist_details"]:
+        for col in ["fk_target", "association_internal", "codespace"]:
             if col not in md.columns:
                 md[col] = pd.Series([""] * len(md), dtype="object", index=md.index)
+        md["association_internal"] = md["association_internal"].fillna("").astype(str)
+
+        legacy_codelist_columns = ["codelist_annotation_mode", "codelist_annotation", "codelist_uri", "codelist_details"]
+        if any(col in md.columns for col in legacy_codelist_columns):
+            def legacy_codespace(row: pd.Series) -> str:
+                existing = row.get("codespace")
+                if pd.notna(existing) and str(existing).strip():
+                    return str(existing).strip()
+                mode = row.get("codelist_annotation_mode")
+                mode = str(mode).strip().lower() if pd.notna(mode) else ""
+                annotation = row.get("codelist_annotation")
+                annotation = str(annotation).strip().lower() if pd.notna(annotation) else ""
+                uri = row.get("codelist_uri")
+                uri = str(uri).strip() if pd.notna(uri) else ""
+                details = row.get("codelist_details")
+                details = str(details).strip() if pd.notna(details) else ""
+                if mode == "items" or annotation == "per value":
+                    return details
+                if mode == "uri" or annotation == "whole codelist uri":
+                    return uri or details
+                return uri or details
+
+            if not md.empty:
+                md["codespace"] = md.apply(legacy_codespace, axis=1)
+            md = md.drop(columns=legacy_codelist_columns, errors="ignore")
 
         has_legacy_columns = any(col in md.columns for col in LEGACY_COLUMN_RENAMES)
         if has_legacy_columns:

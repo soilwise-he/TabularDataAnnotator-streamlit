@@ -15,6 +15,46 @@ RDF Turtle.
 - [`run_metadata_rml.py`](../examples/run_metadata_rml.py): command-line
   runner for metadata and CSV files.
 
+## Functionality overview
+
+```mermaid
+flowchart TD
+    metadata["Column metadata by table"] --> build
+    options["Base URI, namespaces, sources,<br/>FOI hierarchy and dry-run option"] --> build
+    records["Optional source records<br/>for FOI profiling"] --> build
+    http["Optional FastAPI<br/>POST /rml/build"] --> build
+
+    subgraph api["RML profile API"]
+        build["build_rml"] --> validate["Validate inputs and foreign keys;<br/>resolve namespaces and source locations"]
+        validate --> features["Plan feature identity, hierarchy,<br/>associations and optional data profiling"]
+        features --> mappings
+        subgraph mappings["Generate RML mappings"]
+            identity["Features, identifiers and<br/>foreign-key relations"]
+            attributes["Attributes and typed literals"]
+            observations["Observations and results:<br/>property, unit, quantity kind, method and time"]
+            transforms["Regex-derived values<br/>and date transformations"]
+            codespaces["Codespaces: item IRIs or literal fallback;<br/>codelist references"]
+        end
+        mappings --> result["RML Turtle, summary and warnings;<br/>optional illustrative preview"]
+        validate -. "invalid input" .-> errors["Errors"]
+        features -. "invalid or ambiguous plan" .-> errors
+        result --> convert["to_yarrrml"]
+        convert --> yaml["YARRRML YAML"]
+    end
+
+    subgraph execution["Separate execution helper"]
+        dataframes["Table DataFrames"] --> runner["generate_rdf_from_rml"]
+        metadata --> runner
+        runner --> build
+        result --> runner
+        runner --> mapper["Temporary CSV files and RMLMapper"]
+        mapper --> rdf["RDF Turtle and mapping warnings"]
+    end
+```
+
+The HTTP adapter builds mappings only. RDF execution is separate; the API does
+not execute mappings while generating RML or YARRRML.
+
 ## Generate a mapping
 
 Run from the repository root, using the project Python environment:
@@ -43,7 +83,13 @@ print(to_yarrrml(result["rml"]))  # YARRRML mapping, YAML
 `metadata` maps exact table keys to lists of column records. Relevant fields
 include `name`, `primary_key`, `column_type`, `column_format`, `concept_role`,
 `concept_uri`, `unit_uri`, `quantity_kind_uri`, `method`, `method_uri`,
-`derived_from` and `fk_target`. A foreign-key target is `table.column` or a
+`derived_from`, `fk_target`, `codespace` and `association_internal`. For a property,
+`association_internal` names the Feature of Interest column in the same table
+that the property describes. For a Feature of Interest column, it names that
+feature's parent column. These explicit associations take precedence over
+hierarchy inference and data profiling; non-empty targets that do not refer to
+a Feature of Interest column in the same table are rejected. Blank associations
+retain the existing inference behavior. A foreign-key target is `table.column` or a
 JSON-encoded list of such strings; the table and column must exist. Table keys
 may contain periods because targets are split at the last period.
 
@@ -53,13 +99,64 @@ comma-delimited, UTF-8 CSV without a BOM when executing the mapping. The API
 does not read Excel or ZIP files. The export page removes regex parent rows
 (`derived_from == "<self>"`) before calling the API.
 
+### Select a feature using source data
+
+Pass `data_by_table` to choose a feature independently for each observation
+and ordinary mapped attribute:
+
+```python
+result = build_rml(
+    metadata,
+    sources={"samples": "samples.csv"},
+    data_by_table={"samples": [
+        {"sample_id": "s1", "mass": "1.5"},
+        {"sample_id": "s2", "mass": "1.6"},
+    ]},
+)
+print(result["summary"]["table_stats"]["samples"]["feature_targets"])
+```
+
+Provide a non-empty list of records for every metadata table, with all required
+source and feature identifier columns. Values are strings or `None`, matching
+the CSV input; `None` and `""` are both empty. The API does not read the
+`sources` files. The FastAPI request also accepts `data_by_table`. Without it,
+the existing deepest-feature-per-table selection is unchanged.
+
+For each unassociated mapped column, the profiler groups source rows by the
+**complete scoped identity** of each candidate FOI. A candidate is non-conflicting only if each
+identified feature has at most one distinct value in that column. Empty values
+count: `""` and `"A"` conflict. Rows with an incomplete candidate identity are
+ignored for that candidate; at least one identified row is required. Regex-derived
+columns are checked using their extracted values; unmatched values pass through
+as in the mapping. Time-role columns stay table-local and are not independently
+profiled. A linked table's phenomenon time may also be attached when it shares
+the observation's selected feature identifier, as described below.
+
+The broadest non-conflicting feature is chosen across the whole table; unrelated
+eligible broadest features or no eligible feature cause an error. The result
+reports the chosen FOI column under `summary.table_stats[table].feature_targets`.
+Only feature identifier columns present in the column's own table are
+candidates. A local FK column can identify a feature even when its FOI type
+comes from the linked table, but profiling does not join that table's rows or
+consider its other FOI columns. This is an inference from the supplied data,
+not proof of domain meaning: regenerate
+and review the mapping if the source data changes. Empty values influence
+selection but do not by themselves create RDF values.
+Profiled observation and result URIs also include the selected feature's
+identifier components, so equal measurements for different features remain
+separate even when the row key is shared.
+
 `build_rml` returns `rml`, `summary` and `warnings`; `dry_run=True` adds a
 `preview` of illustrative triples, not actual execution results. Optional
 `namespaces` overrides default prefixes, and `foi_hierarchy` extends or
 overrides the built-in child-to-parent feature hierarchy. Invalid inputs raise
-errors. Despite being accepted by the function, `output_format` and
-`validate_strict` currently have **no effect**: output is always Turtle and
-warnings do not become errors.
+errors. Output is always Turtle; warnings do not become errors.
+
+The former `output_format` and `validate_strict` options have been removed
+because they had no effect. Remove them from Python calls and HTTP payloads.
+Use `to_yarrrml` for YAML output and inspect `warnings` to enforce your own
+validation policy. Pass `dry_run`, `sources` and `data_by_table` by keyword;
+this prevents old positional calls from silently changing meaning.
 
 `to_yarrrml` uses RDFLib and targets the RML structures generated here, not
 arbitrary RML. It supports CSV sources, subject/object templates, datatypes,
@@ -72,7 +169,15 @@ functions and single-condition joins; unsupported structures can raise errors.
 - `sosa:Property` creates an observation and result per non-empty measurement.
   Unit, quantity kind and method annotations apply to these observations/results.
   `method_uri` takes precedence over `method`; a plain-text `method` is a
-  literal. Temporal roles apply to observations in the same row and table.
+  literal. Temporal roles apply to observations in the same row and table as
+  direct literals. A `sosa:phenomenonTime` column also applies to observations
+  in a directly linked table when the foreign key joins the same selected
+  feature identifier. The observation links to a `time:TemporalEntity` whose
+  `rdf:value` is the typed date; empty or unmatched values create no link.
+  Multiple matching dates produce multiple links. The temporal column's
+  `association_internal`, if present, selects its feature; otherwise the
+  table's default feature is used. Linked composite feature identities and
+  cross-table `sosa:resultTime` are not mapped and produce warnings.
 - A typed `sosa:FeatureOfInterest` column defines a feature identifier and its
   class. Foreign keys between feature identifiers establish shared identity;
   otherwise foreign keys generate bidirectional `dcterms:relation` joins.
@@ -84,8 +189,20 @@ functions and single-condition joins; unsupported structures can raise errors.
   `%f` and `%z` in supported combinations. Generated regex transformations do
   **not** validate source values: unmatched values pass through unchanged.
   Validate input values separately.
-- Codelist values are currently literals; codelist vocabulary mapping is not
-  implemented. Unknown column types generate warnings.
+- `codespace` can be a whole-codelist absolute URI or a JSON array of objects
+  with `value`, `uri` and `description`. For an array, exact source values with
+  a non-empty URI become IRIs; other values remain literals. Matching uses the
+  extracted value for regex-derived columns. Descriptions are not emitted.
+  Item URIs must be absolute, and duplicate values or malformed metadata
+  cause an error. Empty source values do not produce values.
+- A whole-codelist URI leaves source values as literals and adds a
+  `dcterms:references` link from the feature, or from the observation for a
+  `sosa:Property`, when its value is non-empty. This does not assume the URI
+  is a prefix for individual codes. Codespaces on feature identifiers,
+  temporal columns, or columns without a mapped property are not used and
+  generate a warning. The generated mapping uses RMLMapper's IDLab functions
+  for conditional values.
+- Unknown column types generate warnings.
 
 ## Generate RDF
 
@@ -128,7 +245,14 @@ python examples\run_metadata_rml.py --metadata C:\data\metadata.csv --data C:\da
 ```
 
 For multiple tables, repeat `--data "TABLE_KEY=C:\path\table.csv"`; keys must
-match the metadata's `table` column. The runner refuses to overwrite output.
+match the metadata's `table` column. The runner profiles the supplied CSVs
+before generating the mapping and prints the chosen FOI for each mapped column.
+It refuses to overwrite output. Other callers, including the Streamlit export
+and `generate_rdf_from_rml`, retain metadata-only selection unless they
+explicitly supply source records to `build_rml`.
+The CLI also writes `<stem>_mapping.yarrrml.yml` alongside the RML mapping
+and RDF output, using `to_yarrrml` (requires RDFLib). Multi-table runs use
+the stem `combined`.
 
 ## Optional HTTP adapter
 
@@ -142,7 +266,7 @@ dependency, not required for the Streamlit export.
 From the repository root:
 
 ```powershell
-python -m pytest test_rml_execution.py test_rml_export_page.py tests\test_rml_yarrrml.py tests\test_rml_namespaces.py -q
+python -m pytest test_rml_api_options.py test_rml_codespace.py -q
 ```
 
 To include the RMLMapper integration tests, set `RMLMAPPER_JAR` to a runnable
