@@ -1893,12 +1893,7 @@ for mapping_format, column in zip(("RML", "YARRRML"), mapping_columns):
     if column.button(f"Generate {mapping_format}", key=f"generate_{mapping_format.lower()}"):
         st.session_state.pop(state_key, None)
         try:
-            st.write("#DEBUG")
-            st.write(
-                "Building RML with metadata:", mapping_metadata,
-                "base URI:", mapping_base_uri,
-                "sources:", mapping_sources
-            )
+
             mapping_result = build_rml(
                 mapping_metadata,
                 base_uri=_validate_mapping_base_uri(mapping_base_uri),
