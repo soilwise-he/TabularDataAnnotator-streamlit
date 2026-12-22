@@ -1,0 +1,10 @@
+location_ID,ID_field,ID_profile,ID_depth,depth,soiltype,landuse,latitude,longitude,elevation,location,country
+F1-P1-A,F1,P1,A,0-5,gleysol,cassava,14.736163,106.63576,93,Attapeu,LA
+F5-P3-A,F5,P3,A,0-5,fluvisol,paddy_rice,14.711535,106.63576,93,Attapeu,LA
+F1-P2-A,F1,P2,A,0-5,gleysol,cassava,14.736163,106.63576,93,Attapeu,LA
+F5-P3-B,F5,P3,B,15-20,fluvisol,paddy_rice,14.711535,106.63576,93,Attapeu,LA
+F1-P3-A,F1,P3,A,0-5,gleysol,cassava,14.736163,106.63576,93,Attapeu,LA
+F6-P1-A,F6,P1,A,0-5,fluvisol,non_cultivated,14.71234,106.63576,93,Attapeu,LA
+F2-P1-A,F2,P1,A,0-5,gleysol,non_cultivated,14.730497,106.63576,93,Attapeu,LA
+F6-P1-B,F6,P1,B,15-20,fluvisol,non_cultivated,14.71234,106.63576,93,Attapeu,LA
+F6-P2-A,F6,P2,A,0-5,gleysol,non_cultivated,14.71234,106.63576,93,Attapeu,LA

@@ -1,0 +1,1518 @@
+@prefix aims_aos: <http://aims.fao.org/aos/agrovoc/> .
+@prefix data_ncl: <https://data.geoscience.earth/ncl/ISO11074v2025/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix eionet_gemet: <http://www.eionet.europa.eu/gemet/concept/> .
+@prefix envo: <http://purl.obolibrary.org/obo/ENVO_> .
+@prefix ex: <http://example.org/> .
+@prefix fnml: <http://semweb.mmlab.be/ns/fnml#> .
+@prefix fno: <https://w3id.org/function/ontology#> .
+@prefix geo: <http://www.w3.org/2003/01/geo/wgs84_pos#> .
+@prefix grel: <http://users.ugent.be/~bjdmeest/function/grel.ttl#> .
+@prefix idlab-fn: <http://example.com/idlab/function/> .
+@prefix inspire_codelist: <http://inspire.ec.europa.eu/codelist/> .
+@prefix opendata_thesaurusin: <http://opendata.inrae.fr/thesaurusINRAE/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix ql: <http://semweb.mmlab.be/ns/ql#> .
+@prefix qudt: <http://qudt.org/1.1/schema/qudt#> .
+@prefix qudt_schema: <http://qudt.org/schema/qudt/> .
+@prefix qudt_unit: <http://qudt.org/vocab/unit/> .
+@prefix qudt_vocab_2: <http://qudt.org/vocab/quantitykind/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rml: <http://semweb.mmlab.be/ns/rml#> .
+@prefix rr: <http://www.w3.org/ns/r2rml#> .
+@prefix schema: <https://schema.org/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix time: <http://www.w3.org/2006/time#> .
+@prefix w3id_eusoilvoc: <https://w3id.org/eusoilvoc#> .
+@prefix w3id_glosis: <http://w3id.org/glosis/model/iso28258/2013/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/ID_field/F1> a w3id_glosis:Site,
+    sosa:FeatureOfInterest;
+  aims_aos:c_330988 "Attapeu";
+  opendata_thesaurusin:c_f3cc8b4c aims_aos:c_9649;
+  dcterms:hasPart <https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F1/P1>,
+    <https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F1/P2>, <https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F1/P3>;
+  dcterms:identifier "F1";
+  geo:alt 93;
+  geo:lat "14.736163"^^xsd:float;
+  geo:long "106.63576"^^xsd:float;
+  schema:Country <https://publications.europa.eu/resource/authority/country/LAO> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/ID_field/F2> a w3id_glosis:Site,
+    sosa:FeatureOfInterest;
+  aims_aos:c_330988 "Attapeu";
+  opendata_thesaurusin:c_f3cc8b4c "non_cultivated";
+  dcterms:hasPart <https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F2/P1>;
+  dcterms:identifier "F2";
+  geo:alt 93;
+  geo:lat "14.730497"^^xsd:float;
+  geo:long "106.63576"^^xsd:float;
+  schema:Country <https://publications.europa.eu/resource/authority/country/LAO> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/ID_field/F5> a w3id_glosis:Site,
+    sosa:FeatureOfInterest;
+  aims_aos:c_330988 "Attapeu";
+  opendata_thesaurusin:c_f3cc8b4c <http://purl.obolibrary.org/obo/ENVO_00000296>;
+  dcterms:hasPart <https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F5/P3>;
+  dcterms:identifier "F5";
+  geo:alt 93;
+  geo:lat "14.711535"^^xsd:float;
+  geo:long "106.63576"^^xsd:float;
+  schema:Country <https://publications.europa.eu/resource/authority/country/LAO> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/ID_field/F6> a w3id_glosis:Site,
+    sosa:FeatureOfInterest;
+  aims_aos:c_330988 "Attapeu";
+  opendata_thesaurusin:c_f3cc8b4c "non_cultivated";
+  dcterms:hasPart <https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F6/P1>,
+    <https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F6/P2>;
+  dcterms:identifier "F6";
+  geo:alt 93;
+  geo:lat "14.71234"^^xsd:float;
+  geo:long "106.63576"^^xsd:float;
+  schema:Country <https://publications.europa.eu/resource/authority/country/LAO> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F1/P1> a w3id_glosis:Profile,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "P1";
+  w3id_glosis:Profile.element <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P1-A> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F1/P2> a w3id_glosis:Profile,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "P2";
+  w3id_glosis:Profile.element <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P2-A> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F1/P3> a w3id_glosis:Profile,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "P3";
+  w3id_glosis:Profile.element <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P3-A> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F2/P1> a w3id_glosis:Profile,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "P1";
+  w3id_glosis:Profile.element <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F2-P1-A> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F5/P3> a w3id_glosis:Profile,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "P3";
+  w3id_glosis:Profile.element <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-A>,
+    <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-B> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F6/P1> a w3id_glosis:Profile,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "P1";
+  w3id_glosis:Profile.element <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-A>,
+    <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-B> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/F6/P2> a w3id_glosis:Profile,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "P2";
+  w3id_glosis:Profile.element <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P2-A> .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P1-A> a w3id_glosis:ProfileElement,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "F1-P1-A";
+  dcterms:references inspire_codelist:WRBReferenceSoilGroupValue;
+  eionet_gemet:7899 "gleysol" .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P2-A> a w3id_glosis:ProfileElement,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "F1-P2-A";
+  dcterms:references inspire_codelist:WRBReferenceSoilGroupValue;
+  eionet_gemet:7899 "gleysol" .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P3-A> a w3id_glosis:ProfileElement,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "F1-P3-A";
+  dcterms:references inspire_codelist:WRBReferenceSoilGroupValue;
+  eionet_gemet:7899 "gleysol" .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F2-P1-A> a w3id_glosis:ProfileElement,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "F2-P1-A";
+  dcterms:references inspire_codelist:WRBReferenceSoilGroupValue;
+  eionet_gemet:7899 "gleysol" .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-A> a w3id_glosis:ProfileElement,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "F5-P3-A";
+  dcterms:references inspire_codelist:WRBReferenceSoilGroupValue;
+  eionet_gemet:7899 "fluvisol" .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-B> a w3id_glosis:ProfileElement,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "F5-P3-B";
+  dcterms:references inspire_codelist:WRBReferenceSoilGroupValue;
+  eionet_gemet:7899 "fluvisol" .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-A> a w3id_glosis:ProfileElement,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "F6-P1-A";
+  dcterms:references inspire_codelist:WRBReferenceSoilGroupValue;
+  eionet_gemet:7899 "fluvisol" .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-B> a w3id_glosis:ProfileElement,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "F6-P1-B";
+  dcterms:references inspire_codelist:WRBReferenceSoilGroupValue;
+  eionet_gemet:7899 "fluvisol" .
+
+<https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P2-A> a w3id_glosis:ProfileElement,
+    sosa:FeatureOfInterest;
+  dcterms:identifier "F6-P2-A";
+  dcterms:references inspire_codelist:WRBReferenceSoilGroupValue;
+  eionet_gemet:7899 "gleysol" .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s001> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s001";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P1-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s002> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s002";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s003> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s003";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P2-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s004> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s004";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-B> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s005> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s005";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P3-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s006> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s006";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s007> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s007";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F2-P1-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s008> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s008";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-B> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s009> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s009";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P2-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s010> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s010";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P1-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s011> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s011";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s012> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s012";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P2-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s013> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s013";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-B> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s014> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s014";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P3-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s015> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s015";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s016> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s016";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F2-P1-A> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s017> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s017";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-B> .
+
+<https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s018> a sosa:FeatureOfInterest,
+    sosa:Sample;
+  dcterms:identifier "s018";
+  sosa:isSampleOf <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P2-A> .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F1-P1-A/depth.%241/0-5/foi/F1-P1-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P1-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F1-P1-A/depth.%241/0-5/foi/F1-P1-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F1-P1-A/depth.%242/0-5/foi/F1-P1-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P1-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F1-P1-A/depth.%242/0-5/foi/F1-P1-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F1-P2-A/depth.%241/0-5/foi/F1-P2-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P2-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F1-P2-A/depth.%241/0-5/foi/F1-P2-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F1-P2-A/depth.%242/0-5/foi/F1-P2-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P2-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F1-P2-A/depth.%242/0-5/foi/F1-P2-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F1-P3-A/depth.%241/0-5/foi/F1-P3-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P3-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F1-P3-A/depth.%241/0-5/foi/F1-P3-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F1-P3-A/depth.%242/0-5/foi/F1-P3-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F1-P3-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F1-P3-A/depth.%242/0-5/foi/F1-P3-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F2-P1-A/depth.%241/0-5/foi/F2-P1-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F2-P1-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F2-P1-A/depth.%241/0-5/foi/F2-P1-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F2-P1-A/depth.%242/0-5/foi/F2-P1-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F2-P1-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F2-P1-A/depth.%242/0-5/foi/F2-P1-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F5-P3-A/depth.%241/0-5/foi/F5-P3-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F5-P3-A/depth.%241/0-5/foi/F5-P3-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F5-P3-A/depth.%242/0-5/foi/F5-P3-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F5-P3-A/depth.%242/0-5/foi/F5-P3-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F5-P3-B/depth.%241/15-20/foi/F5-P3-B>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-B>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F5-P3-B/depth.%241/15-20/foi/F5-P3-B>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F5-P3-B/depth.%242/15-20/foi/F5-P3-B>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F5-P3-B>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F5-P3-B/depth.%242/15-20/foi/F5-P3-B>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F6-P1-A/depth.%241/0-5/foi/F6-P1-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F6-P1-A/depth.%241/0-5/foi/F6-P1-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F6-P1-A/depth.%242/0-5/foi/F6-P1-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F6-P1-A/depth.%242/0-5/foi/F6-P1-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F6-P1-B/depth.%241/15-20/foi/F6-P1-B>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-B>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F6-P1-B/depth.%241/15-20/foi/F6-P1-B>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F6-P1-B/depth.%242/15-20/foi/F6-P1-B>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P1-B>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F6-P1-B/depth.%242/15-20/foi/F6-P1-B>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F6-P2-A/depth.%241/0-5/foi/F6-P2-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P2-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F6-P2-A/depth.%241/0-5/foi/F6-P2-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_1.csv/F6-P2-A/depth.%242/0-5/foi/F6-P2-A>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_1.csv/location_ID/F6-P2-A>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_1.csv/F6-P2-A/depth.%242/0-5/foi/F6-P2-A>;
+  sosa:observedProperty schema:depth .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s001/bulk_density/1.41/foi/s001>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s001>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s001/bulk_density/1.41/foi/s001>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s001/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s001/volum_cylinder_cm3/100/foi/s001>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s001>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s001/volum_cylinder_cm3/100/foi/s001>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s001/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s001/water_content/5/foi/s001>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s001>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s001/water_content/5/foi/s001>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s001/2024-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s001/wet_mass_soil_g/149/foi/s001>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s001>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s001/wet_mass_soil_g/149/foi/s001>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s001/2024-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s002/bulk_density/1.31/foi/s002>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s002>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s002/bulk_density/1.31/foi/s002>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s002/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s002/volum_cylinder_cm3/100/foi/s002>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s002>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s002/volum_cylinder_cm3/100/foi/s002>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s002/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s002/water_content/21/foi/s002>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s002>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s002/water_content/21/foi/s002>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s002/2024-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s002/wet_mass_soil_g/157/foi/s002>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s002>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s002/wet_mass_soil_g/157/foi/s002>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s002/2024-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s003/bulk_density/1.3/foi/s003>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s003>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s003/bulk_density/1.3/foi/s003>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s003/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s003/volum_cylinder_cm3/100/foi/s003>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s003>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s003/volum_cylinder_cm3/100/foi/s003>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s003/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s003/water_content/1/foi/s003>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s003>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s003/water_content/1/foi/s003>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s003/2024-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s003/wet_mass_soil_g/133/foi/s003>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s003>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s003/wet_mass_soil_g/133/foi/s003>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s003/2024-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s004/bulk_density/1.35/foi/s004>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s004>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s004/bulk_density/1.35/foi/s004>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s004/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s004/volum_cylinder_cm3/100/foi/s004>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s004>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s004/volum_cylinder_cm3/100/foi/s004>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s004/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s004/water_content/21/foi/s004>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s004>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s004/water_content/21/foi/s004>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s004/2024-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s004/wet_mass_soil_g/152/foi/s004>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s004>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s004/wet_mass_soil_g/152/foi/s004>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s004/2024-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s005/bulk_density/1.48/foi/s005>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s005>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s005/bulk_density/1.48/foi/s005>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s005/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s005/volum_cylinder_cm3/100/foi/s005>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s005>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s005/volum_cylinder_cm3/100/foi/s005>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s005/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s005/water_content/5/foi/s005>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s005>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s005/water_content/5/foi/s005>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s005/2024-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s005/wet_mass_soil_g/157/foi/s005>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s005>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s005/wet_mass_soil_g/157/foi/s005>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s005/2024-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s006/bulk_density/1.42/foi/s006>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s006>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s006/bulk_density/1.42/foi/s006>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s006/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s006/volum_cylinder_cm3/100/foi/s006>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s006>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s006/volum_cylinder_cm3/100/foi/s006>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s006/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s006/water_content/7/foi/s006>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s006>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s006/water_content/7/foi/s006>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s006/2024-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s006/wet_mass_soil_g/151/foi/s006>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s006>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s006/wet_mass_soil_g/151/foi/s006>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s006/2024-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s007/bulk_density/1.64/foi/s007>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s007>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s007/bulk_density/1.64/foi/s007>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s007/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s007/volum_cylinder_cm3/100/foi/s007>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s007>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s007/volum_cylinder_cm3/100/foi/s007>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s007/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s007/water_content/0/foi/s007>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s007>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s007/water_content/0/foi/s007>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s007/2024-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s007/wet_mass_soil_g/166/foi/s007>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s007>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s007/wet_mass_soil_g/166/foi/s007>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s007/2024-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s008/bulk_density/1.28/foi/s008>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s008>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s008/bulk_density/1.28/foi/s008>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s008/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s008/volum_cylinder_cm3/100/foi/s008>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s008>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s008/volum_cylinder_cm3/100/foi/s008>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s008/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s008/water_content/12/foi/s008>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s008>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s008/water_content/12/foi/s008>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s008/2024-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s008/wet_mass_soil_g/156/foi/s008>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s008>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s008/wet_mass_soil_g/156/foi/s008>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s008/2024-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s009/bulk_density/1.45/foi/s009>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s009>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s009/bulk_density/1.45/foi/s009>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s009/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s009/volum_cylinder_cm3/100/foi/s009>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s009>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s009/volum_cylinder_cm3/100/foi/s009>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s009/2024-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s009/water_content/8/foi/s009>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s009>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s009/water_content/8/foi/s009>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s009/2024-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s009/wet_mass_soil_g/156/foi/s009>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s009>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s009/wet_mass_soil_g/156/foi/s009>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s009/2024-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s010/bulk_density/1.41/foi/s010>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s010>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s010/bulk_density/1.41/foi/s010>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s010/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s010/volum_cylinder_cm3/100/foi/s010>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s010>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s010/volum_cylinder_cm3/100/foi/s010>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s010/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s010/water_content/5/foi/s010>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s010>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s010/water_content/5/foi/s010>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s010/2025-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s010/wet_mass_soil_g/149/foi/s010>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s010>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s010/wet_mass_soil_g/149/foi/s010>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s010/2025-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s011/bulk_density/1.31/foi/s011>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s011>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s011/bulk_density/1.31/foi/s011>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s011/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s011/volum_cylinder_cm3/100/foi/s011>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s011>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s011/volum_cylinder_cm3/100/foi/s011>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s011/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s011/water_content/21/foi/s011>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s011>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s011/water_content/21/foi/s011>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s011/2025-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s011/wet_mass_soil_g/157/foi/s011>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s011>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s011/wet_mass_soil_g/157/foi/s011>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s011/2025-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s012/bulk_density/1.3/foi/s012>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s012>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s012/bulk_density/1.3/foi/s012>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s012/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s012/volum_cylinder_cm3/100/foi/s012>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s012>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s012/volum_cylinder_cm3/100/foi/s012>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s012/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s012/water_content/1/foi/s012>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s012>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s012/water_content/1/foi/s012>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s012/2025-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s012/wet_mass_soil_g/133/foi/s012>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s012>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s012/wet_mass_soil_g/133/foi/s012>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s012/2025-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s013/bulk_density/1.35/foi/s013>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s013>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s013/bulk_density/1.35/foi/s013>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s013/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s013/volum_cylinder_cm3/100/foi/s013>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s013>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s013/volum_cylinder_cm3/100/foi/s013>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s013/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s013/water_content/21/foi/s013>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s013>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s013/water_content/21/foi/s013>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s013/2025-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s013/wet_mass_soil_g/152/foi/s013>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s013>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s013/wet_mass_soil_g/152/foi/s013>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s013/2025-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s014/bulk_density/1.48/foi/s014>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s014>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s014/bulk_density/1.48/foi/s014>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s014/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s014/volum_cylinder_cm3/100/foi/s014>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s014>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s014/volum_cylinder_cm3/100/foi/s014>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s014/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s014/water_content/5/foi/s014>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s014>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s014/water_content/5/foi/s014>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s014/2025-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s014/wet_mass_soil_g/157/foi/s014>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s014>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s014/wet_mass_soil_g/157/foi/s014>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s014/2025-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s015/bulk_density/1.42/foi/s015>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s015>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s015/bulk_density/1.42/foi/s015>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s015/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s015/volum_cylinder_cm3/100/foi/s015>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s015>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s015/volum_cylinder_cm3/100/foi/s015>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s015/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s015/water_content/7/foi/s015>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s015>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s015/water_content/7/foi/s015>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s015/2025-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s015/wet_mass_soil_g/151/foi/s015>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s015>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s015/wet_mass_soil_g/151/foi/s015>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s015/2025-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s016/bulk_density/1.64/foi/s016>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s016>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s016/bulk_density/1.64/foi/s016>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s016/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s016/volum_cylinder_cm3/100/foi/s016>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s016>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s016/volum_cylinder_cm3/100/foi/s016>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s016/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s016/water_content/0/foi/s016>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s016>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s016/water_content/0/foi/s016>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s016/2025-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s016/wet_mass_soil_g/166/foi/s016>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s016>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s016/wet_mass_soil_g/166/foi/s016>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s016/2025-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s017/bulk_density/1.28/foi/s017>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s017>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s017/bulk_density/1.28/foi/s017>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s017/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s017/volum_cylinder_cm3/100/foi/s017>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s017>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s017/volum_cylinder_cm3/100/foi/s017>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s017/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s017/water_content/12/foi/s017>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s017>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s017/water_content/12/foi/s017>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s017/2025-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s017/wet_mass_soil_g/156/foi/s017>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s017>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s017/wet_mass_soil_g/156/foi/s017>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s017/2025-01> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s018/bulk_density/1.45/foi/s018>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s018>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s018/bulk_density/1.45/foi/s018>;
+  sosa:observedProperty data_ncl:3.62;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s018/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_09200004> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s018/volum_cylinder_cm3/100/foi/s018>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s018>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s018/volum_cylinder_cm3/100/foi/s018>;
+  sosa:observedProperty data_ncl:3.409;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s018/2025-01>;
+  sosa:usedProcedure <http://purl.obolibrary.org/obo/ENVO_00002792> .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s018/water_content/8/foi/s018>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s018>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s018/water_content/8/foi/s018>;
+  sosa:observedProperty opendata_thesaurusin:c_16362;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s018/2025-01>;
+  sosa:usedProcedure "ENVO – soil gravimetric water content" .
+
+<https://soilwise.eu/data/laos/observation/table_3.csv/s018/wet_mass_soil_g/156/foi/s018>
+  a sosa:Observation;
+  sosa:hasFeatureOfInterest <https://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/s018>;
+  sosa:hasResult <https://soilwise.eu/data/laos/result/table_3.csv/s018/wet_mass_soil_g/156/foi/s018>;
+  sosa:observedProperty w3id_eusoilvoc:SoilImmobileWaterContents;
+  sosa:phenomenonTime <https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s018/2025-01> .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F1-P1-A/depth.%241/0-5/foi/F1-P1-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 0 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F1-P1-A/depth.%242/0-5/foi/F1-P1-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 5 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F1-P2-A/depth.%241/0-5/foi/F1-P2-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 0 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F1-P2-A/depth.%242/0-5/foi/F1-P2-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 5 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F1-P3-A/depth.%241/0-5/foi/F1-P3-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 0 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F1-P3-A/depth.%242/0-5/foi/F1-P3-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 5 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F2-P1-A/depth.%241/0-5/foi/F2-P1-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 0 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F2-P1-A/depth.%242/0-5/foi/F2-P1-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 5 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F5-P3-A/depth.%241/0-5/foi/F5-P3-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 0 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F5-P3-A/depth.%242/0-5/foi/F5-P3-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 5 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F5-P3-B/depth.%241/15-20/foi/F5-P3-B>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 15 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F5-P3-B/depth.%242/15-20/foi/F5-P3-B>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 20 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F6-P1-A/depth.%241/0-5/foi/F6-P1-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 0 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F6-P1-A/depth.%242/0-5/foi/F6-P1-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 5 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F6-P1-B/depth.%241/15-20/foi/F6-P1-B>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 15 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F6-P1-B/depth.%242/15-20/foi/F6-P1-B>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 20 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F6-P2-A/depth.%241/0-5/foi/F6-P2-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 0 .
+
+<https://soilwise.eu/data/laos/result/table_1.csv/F6-P2-A/depth.%242/0-5/foi/F6-P2-A>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Length;
+  qudt_schema:unit qudt_unit:CentiM;
+  rdf:value 5 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s001/bulk_density/1.41/foi/s001>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.41"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s001/volum_cylinder_cm3/100/foi/s001>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s001/water_content/5/foi/s001> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 5 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s001/wet_mass_soil_g/149/foi/s001>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 149 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s002/bulk_density/1.31/foi/s002>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.31"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s002/volum_cylinder_cm3/100/foi/s002>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s002/water_content/21/foi/s002>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 21 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s002/wet_mass_soil_g/157/foi/s002>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 157 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s003/bulk_density/1.3/foi/s003>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.3"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s003/volum_cylinder_cm3/100/foi/s003>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s003/water_content/1/foi/s003> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 1 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s003/wet_mass_soil_g/133/foi/s003>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 133 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s004/bulk_density/1.35/foi/s004>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.35"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s004/volum_cylinder_cm3/100/foi/s004>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s004/water_content/21/foi/s004>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 21 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s004/wet_mass_soil_g/152/foi/s004>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 152 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s005/bulk_density/1.48/foi/s005>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.48"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s005/volum_cylinder_cm3/100/foi/s005>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s005/water_content/5/foi/s005> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 5 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s005/wet_mass_soil_g/157/foi/s005>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 157 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s006/bulk_density/1.42/foi/s006>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.42"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s006/volum_cylinder_cm3/100/foi/s006>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s006/water_content/7/foi/s006> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 7 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s006/wet_mass_soil_g/151/foi/s006>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 151 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s007/bulk_density/1.64/foi/s007>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.64"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s007/volum_cylinder_cm3/100/foi/s007>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s007/water_content/0/foi/s007> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 0 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s007/wet_mass_soil_g/166/foi/s007>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 166 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s008/bulk_density/1.28/foi/s008>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.28"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s008/volum_cylinder_cm3/100/foi/s008>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s008/water_content/12/foi/s008>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 12 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s008/wet_mass_soil_g/156/foi/s008>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 156 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s009/bulk_density/1.45/foi/s009>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.45"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s009/volum_cylinder_cm3/100/foi/s009>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s009/water_content/8/foi/s009> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 8 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s009/wet_mass_soil_g/156/foi/s009>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 156 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s010/bulk_density/1.41/foi/s010>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.41"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s010/volum_cylinder_cm3/100/foi/s010>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s010/water_content/5/foi/s010> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 5 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s010/wet_mass_soil_g/149/foi/s010>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 149 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s011/bulk_density/1.31/foi/s011>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.31"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s011/volum_cylinder_cm3/100/foi/s011>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s011/water_content/21/foi/s011>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 21 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s011/wet_mass_soil_g/157/foi/s011>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 157 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s012/bulk_density/1.3/foi/s012>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.3"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s012/volum_cylinder_cm3/100/foi/s012>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s012/water_content/1/foi/s012> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 1 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s012/wet_mass_soil_g/133/foi/s012>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 133 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s013/bulk_density/1.35/foi/s013>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.35"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s013/volum_cylinder_cm3/100/foi/s013>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s013/water_content/21/foi/s013>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 21 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s013/wet_mass_soil_g/152/foi/s013>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 152 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s014/bulk_density/1.48/foi/s014>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.48"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s014/volum_cylinder_cm3/100/foi/s014>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s014/water_content/5/foi/s014> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 5 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s014/wet_mass_soil_g/157/foi/s014>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 157 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s015/bulk_density/1.42/foi/s015>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.42"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s015/volum_cylinder_cm3/100/foi/s015>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s015/water_content/7/foi/s015> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 7 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s015/wet_mass_soil_g/151/foi/s015>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 151 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s016/bulk_density/1.64/foi/s016>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.64"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s016/volum_cylinder_cm3/100/foi/s016>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s016/water_content/0/foi/s016> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 0 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s016/wet_mass_soil_g/166/foi/s016>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 166 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s017/bulk_density/1.28/foi/s017>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.28"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s017/volum_cylinder_cm3/100/foi/s017>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s017/water_content/12/foi/s017>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 12 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s017/wet_mass_soil_g/156/foi/s017>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 156 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s018/bulk_density/1.45/foi/s018>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassDensity;
+  qudt_schema:unit qudt_unit:GM-PER-CentiM3;
+  rdf:value "1.45"^^xsd:float .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s018/volum_cylinder_cm3/100/foi/s018>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Volume;
+  qudt_schema:unit qudt_unit:CentiM3;
+  rdf:value 100 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s018/water_content/8/foi/s018> a
+    sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:MassRatio;
+  qudt_schema:unit qudt_unit:GM-PER-HectoGM;
+  rdf:value 8 .
+
+<https://soilwise.eu/data/laos/result/table_3.csv/s018/wet_mass_soil_g/156/foi/s018>
+  a sosa:Result;
+  qudt_schema:hasQuantityKind qudt_vocab_2:Mass;
+  qudt_schema:unit qudt_unit:GM;
+  rdf:value 156 .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s001/2024-01> a time:TemporalEntity;
+  rdf:value "2024-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s002/2024-01> a time:TemporalEntity;
+  rdf:value "2024-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s003/2024-01> a time:TemporalEntity;
+  rdf:value "2024-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s004/2024-01> a time:TemporalEntity;
+  rdf:value "2024-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s005/2024-01> a time:TemporalEntity;
+  rdf:value "2024-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s006/2024-01> a time:TemporalEntity;
+  rdf:value "2024-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s007/2024-01> a time:TemporalEntity;
+  rdf:value "2024-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s008/2024-01> a time:TemporalEntity;
+  rdf:value "2024-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s009/2024-01> a time:TemporalEntity;
+  rdf:value "2024-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s010/2025-01> a time:TemporalEntity;
+  rdf:value "2025-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s011/2025-01> a time:TemporalEntity;
+  rdf:value "2025-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s012/2025-01> a time:TemporalEntity;
+  rdf:value "2025-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s013/2025-01> a time:TemporalEntity;
+  rdf:value "2025-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s014/2025-01> a time:TemporalEntity;
+  rdf:value "2025-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s015/2025-01> a time:TemporalEntity;
+  rdf:value "2025-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s016/2025-01> a time:TemporalEntity;
+  rdf:value "2025-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s017/2025-01> a time:TemporalEntity;
+  rdf:value "2025-01"^^xsd:gYearMonth .
+
+<https://soilwise.eu/data/laos/time/table_2.csv/collection_date/s018/2025-01> a time:TemporalEntity;
+  rdf:value "2025-01"^^xsd:gYearMonth .

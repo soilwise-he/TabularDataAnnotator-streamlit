@@ -1,0 +1,656 @@
+prefixes:
+  aims_aos: "http://aims.fao.org/aos/agrovoc/"
+  data_ncl: "https://data.geoscience.earth/ncl/ISO11074v2025/"
+  dcterms: "http://purl.org/dc/terms/"
+  eionet_gemet: "http://www.eionet.europa.eu/gemet/concept/"
+  envo: "http://purl.obolibrary.org/obo/ENVO_"
+  geo1: "http://www.w3.org/2003/01/geo/wgs84_pos#"
+  grel: "http://users.ugent.be/~bjdmeest/function/grel.ttl#"
+  idlab-fn: "http://example.com/idlab/function/"
+  opendata_thesaurusin: "http://opendata.inrae.fr/thesaurusINRAE/"
+  qudt_schema: "http://qudt.org/schema/qudt/"
+  qudt_unit: "http://qudt.org/vocab/unit/"
+  qudt_vocab_2: "http://qudt.org/vocab/quantitykind/"
+  rdf: "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+  schema: "https://schema.org/"
+  sosa: "http://www.w3.org/ns/sosa/"
+  time: "http://www.w3.org/2006/time#"
+  w3id_eusoilvoc: "https://w3id.org/eusoilvoc#"
+  w3id_glosis: "http://w3id.org/glosis/model/iso28258/2013/"
+  xsd: "http://www.w3.org/2001/XMLSchema#"
+mappings:
+  Feature_table_1.csv__ID_field:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/ID_field/$(ID_field)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "w3id_glosis:Site"
+          type: "iri"
+      - predicates: "a"
+        objects:
+          value: "sosa:FeatureOfInterest"
+          type: "iri"
+      - predicates: "dcterms:identifier"
+        objects:
+          value: "$(ID_field)"
+      - predicates: "dcterms:hasPart"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/$(ID_field)/$(ID_profile)"
+          type: "iri"
+  Feature_table_1.csv__ID_profile:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/ID_profile/$(ID_field)/$(ID_profile)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "w3id_glosis:Profile"
+          type: "iri"
+      - predicates: "a"
+        objects:
+          value: "sosa:FeatureOfInterest"
+          type: "iri"
+      - predicates: "dcterms:identifier"
+        objects:
+          value: "$(ID_profile)"
+      - predicates: "w3id_glosis:Profile.element"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/feature/table_1.csv/location_ID/$(location_ID)"
+          type: "iri"
+  Feature_table_1.csv__location_ID:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/location_ID/$(location_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "w3id_glosis:ProfileElement"
+          type: "iri"
+      - predicates: "a"
+        objects:
+          value: "sosa:FeatureOfInterest"
+          type: "iri"
+      - predicates: "dcterms:identifier"
+        objects:
+          value: "$(location_ID)"
+  Feature_table_2.csv__location_ID:
+    sources:
+      - ["table_2.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/location_ID/$(location_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "w3id_glosis:ProfileElement"
+          type: "iri"
+      - predicates: "a"
+        objects:
+          value: "sosa:FeatureOfInterest"
+          type: "iri"
+      - predicates: "dcterms:identifier"
+        objects:
+          value: "$(location_ID)"
+  Feature_table_2.csv__sample_ID:
+    sources:
+      - ["table_2.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:FeatureOfInterest"
+          type: "iri"
+      - predicates: "a"
+        objects:
+          value: "sosa:Sample"
+          type: "iri"
+      - predicates: "dcterms:identifier"
+        objects:
+          value: "$(sample_ID)"
+      - predicates: "sosa:isSampleOf"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/feature/table_1.csv/location_ID/$(location_ID)"
+          type: "iri"
+  Feature_table_3.csv__sample_ID:
+    sources:
+      - ["table_3.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:FeatureOfInterest"
+          type: "iri"
+      - predicates: "a"
+        objects:
+          value: "sosa:Sample"
+          type: "iri"
+      - predicates: "dcterms:identifier"
+        objects:
+          value: "$(sample_ID)"
+  LinkedTime_table_2.csv__collection_date:
+    sources:
+      - ["table_2.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/time/table_2.csv/collection_date/$(sample_ID)/$(collection_date)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "time:TemporalEntity"
+          type: "iri"
+      - predicates: "rdf:value"
+        objects:
+          - function: "grel:string_replace"
+            parameters:
+              - parameter: "grel:p_string_find"
+                value: "^(?\\:(\\d{4})\\-(\\d{2}))$"
+              - parameter: "grel:p_string_replace"
+                value: "$1-$2"
+              - parameter: "grel:valueParameter"
+                value: "$(collection_date)"
+            datatype: "xsd:gYearMonth"
+  Observation_table_1.csv_depth._1:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/observation/table_1.csv/$(location_ID)/depth.%241/$(depth)/foi/$(location_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Observation"
+          type: "iri"
+      - predicates: "sosa:hasFeatureOfInterest"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/feature/table_1.csv/location_ID/$(location_ID)"
+          type: "iri"
+      - predicates: "sosa:hasResult"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/result/table_1.csv/$(location_ID)/depth.%241/$(depth)/foi/$(location_ID)"
+          type: "iri"
+      - predicates: "sosa:observedProperty"
+        objects:
+          value: "schema:depth"
+          type: "iri"
+  Observation_table_1.csv_depth._2:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/observation/table_1.csv/$(location_ID)/depth.%242/$(depth)/foi/$(location_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Observation"
+          type: "iri"
+      - predicates: "sosa:hasFeatureOfInterest"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/feature/table_1.csv/location_ID/$(location_ID)"
+          type: "iri"
+      - predicates: "sosa:hasResult"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/result/table_1.csv/$(location_ID)/depth.%242/$(depth)/foi/$(location_ID)"
+          type: "iri"
+      - predicates: "sosa:observedProperty"
+        objects:
+          value: "schema:depth"
+          type: "iri"
+  Observation_table_3.csv_bulk_density:
+    sources:
+      - ["table_3.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/observation/table_3.csv/$(sample_ID)/bulk_density/$(bulk_density)/foi/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Observation"
+          type: "iri"
+      - predicates: "sosa:hasFeatureOfInterest"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/$(sample_ID)"
+          type: "iri"
+      - predicates: "sosa:hasResult"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/result/table_3.csv/$(sample_ID)/bulk_density/$(bulk_density)/foi/$(sample_ID)"
+          type: "iri"
+      - predicates: "sosa:observedProperty"
+        objects:
+          value: "data_ncl:3.62"
+          type: "iri"
+      - predicates: "sosa:usedProcedure"
+        objects:
+          value: "envo:09200004"
+          type: "iri"
+      - predicates: "sosa:phenomenonTime"
+        objects:
+          - mapping: "LinkedTime_table_2.csv__collection_date"
+            condition:
+              function: "equal"
+              parameters:
+                - ["str1", "$(sample_ID)", "s"]
+                - ["str2", "$(sample_ID)", "o"]
+  Observation_table_3.csv_volum_cylinder_cm3:
+    sources:
+      - ["table_3.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/observation/table_3.csv/$(sample_ID)/volum_cylinder_cm3/$(volum_cylinder_cm3)/foi/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Observation"
+          type: "iri"
+      - predicates: "sosa:hasFeatureOfInterest"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/$(sample_ID)"
+          type: "iri"
+      - predicates: "sosa:hasResult"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/result/table_3.csv/$(sample_ID)/volum_cylinder_cm3/$(volum_cylinder_cm3)/foi/$(sample_ID)"
+          type: "iri"
+      - predicates: "sosa:observedProperty"
+        objects:
+          value: "data_ncl:3.409"
+          type: "iri"
+      - predicates: "sosa:usedProcedure"
+        objects:
+          value: "envo:00002792"
+          type: "iri"
+      - predicates: "sosa:phenomenonTime"
+        objects:
+          - mapping: "LinkedTime_table_2.csv__collection_date"
+            condition:
+              function: "equal"
+              parameters:
+                - ["str1", "$(sample_ID)", "s"]
+                - ["str2", "$(sample_ID)", "o"]
+  Observation_table_3.csv_water_content:
+    sources:
+      - ["table_3.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/observation/table_3.csv/$(sample_ID)/water_content/$(water_content)/foi/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Observation"
+          type: "iri"
+      - predicates: "sosa:hasFeatureOfInterest"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/$(sample_ID)"
+          type: "iri"
+      - predicates: "sosa:hasResult"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/result/table_3.csv/$(sample_ID)/water_content/$(water_content)/foi/$(sample_ID)"
+          type: "iri"
+      - predicates: "sosa:observedProperty"
+        objects:
+          value: "opendata_thesaurusin:c_16362"
+          type: "iri"
+      - predicates: "sosa:usedProcedure"
+        objects:
+          value: "ENVO – soil gravimetric water content"
+      - predicates: "sosa:phenomenonTime"
+        objects:
+          - mapping: "LinkedTime_table_2.csv__collection_date"
+            condition:
+              function: "equal"
+              parameters:
+                - ["str1", "$(sample_ID)", "s"]
+                - ["str2", "$(sample_ID)", "o"]
+  Observation_table_3.csv_wet_mass_soil_g:
+    sources:
+      - ["table_3.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/observation/table_3.csv/$(sample_ID)/wet_mass_soil_g/$(wet_mass_soil_g)/foi/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Observation"
+          type: "iri"
+      - predicates: "sosa:hasFeatureOfInterest"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/$(sample_ID)"
+          type: "iri"
+      - predicates: "sosa:hasResult"
+        objects:
+          value: "https\\://soilwise.eu/data/laos/result/table_3.csv/$(sample_ID)/wet_mass_soil_g/$(wet_mass_soil_g)/foi/$(sample_ID)"
+          type: "iri"
+      - predicates: "sosa:observedProperty"
+        objects:
+          value: "w3id_eusoilvoc:SoilImmobileWaterContents"
+          type: "iri"
+      - predicates: "sosa:phenomenonTime"
+        objects:
+          - mapping: "LinkedTime_table_2.csv__collection_date"
+            condition:
+              function: "equal"
+              parameters:
+                - ["str1", "$(sample_ID)", "s"]
+                - ["str2", "$(sample_ID)", "o"]
+  ProfiledProperty_table_1.csv_0:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/location_ID/$(location_ID)"
+    predicateobjects:
+      - predicates: "eionet_gemet:7899"
+        objects:
+          value: "$(soiltype)"
+          datatype: "xsd:string"
+      - predicates: "dcterms:references"
+        objects:
+          - function: "idlab-fn:trueCondition"
+            parameters:
+              - parameter: "idlab-fn:str"
+                value:
+                  function: "idlab-fn:trueCondition"
+                  parameters:
+                    - parameter: "idlab-fn:str"
+                      value: "http\\://inspire.ec.europa.eu/codelist/WRBReferenceSoilGroupValue"
+                    - parameter: "idlab-fn:strBoolean"
+                      value:
+                        function: "idlab-fn:notEqual"
+                        parameters:
+                          - parameter: "grel:valueParameter"
+                            value: "$(soiltype)"
+                          - parameter: "grel:valueParameter2"
+                            value: ""
+              - parameter: "idlab-fn:strBoolean"
+                value:
+                  function: "grel:boolean_not"
+                  parameters:
+                    - parameter: "grel:bool_b"
+                      value:
+                        function: "idlab-fn:isNull"
+                        parameters:
+                          - parameter: "idlab-fn:str"
+                            value: "$(soiltype)"
+            type: "iri"
+  ProfiledProperty_table_1.csv_1:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/ID_field/$(ID_field)"
+    predicateobjects:
+      - predicates: "opendata_thesaurusin:c_f3cc8b4c"
+        objects:
+          - function: "idlab-fn:decide"
+            parameters:
+              - parameter: "idlab-fn:expectedStr"
+                value: "cassava"
+              - parameter: "idlab-fn:result"
+                value: "http\\://aims.fao.org/aos/agrovoc/c_9649"
+              - parameter: "idlab-fn:str"
+                value: "$(landuse)"
+            type: "iri"
+      - predicates: "opendata_thesaurusin:c_f3cc8b4c"
+        objects:
+          - function: "idlab-fn:decide"
+            parameters:
+              - parameter: "idlab-fn:expectedStr"
+                value: "paddy_rice"
+              - parameter: "idlab-fn:result"
+                value: "http\\://purl.obolibrary.org/obo/ENVO_00000296"
+              - parameter: "idlab-fn:str"
+                value: "$(landuse)"
+            type: "iri"
+      - predicates: "opendata_thesaurusin:c_f3cc8b4c"
+        objects:
+          - function: "idlab-fn:trueCondition"
+            parameters:
+              - parameter: "idlab-fn:str"
+                value:
+                  function: "idlab-fn:trueCondition"
+                  parameters:
+                    - parameter: "idlab-fn:str"
+                      value: "$(landuse)"
+                    - parameter: "idlab-fn:strBoolean"
+                      value:
+                        function: "idlab-fn:notEqual"
+                        parameters:
+                          - parameter: "grel:valueParameter"
+                            value: "$(landuse)"
+                          - parameter: "grel:valueParameter2"
+                            value: "cassava"
+              - parameter: "idlab-fn:strBoolean"
+                value:
+                  function: "idlab-fn:notEqual"
+                  parameters:
+                    - parameter: "grel:valueParameter"
+                      value: "$(landuse)"
+                    - parameter: "grel:valueParameter2"
+                      value: "paddy_rice"
+            datatype: "xsd:string"
+  ProfiledProperty_table_1.csv_2:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/ID_field/$(ID_field)"
+    predicateobjects:
+      - predicates: "geo1:lat"
+        objects:
+          value: "$(latitude)"
+          datatype: "xsd:float"
+  ProfiledProperty_table_1.csv_3:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/ID_field/$(ID_field)"
+    predicateobjects:
+      - predicates: "geo1:long"
+        objects:
+          value: "$(longitude)"
+          datatype: "xsd:float"
+  ProfiledProperty_table_1.csv_4:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/ID_field/$(ID_field)"
+    predicateobjects:
+      - predicates: "geo1:alt"
+        objects:
+          value: "$(elevation)"
+          datatype: "xsd:integer"
+  ProfiledProperty_table_1.csv_5:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/ID_field/$(ID_field)"
+    predicateobjects:
+      - predicates: "aims_aos:c_330988"
+        objects:
+          value: "$(location)"
+          datatype: "xsd:string"
+  ProfiledProperty_table_1.csv_6:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/ID_field/$(ID_field)"
+    predicateobjects:
+      - predicates: "schema:Country"
+        objects:
+          - function: "idlab-fn:decide"
+            parameters:
+              - parameter: "idlab-fn:expectedStr"
+                value: "LA"
+              - parameter: "idlab-fn:result"
+                value: "https\\://publications.europa.eu/resource/authority/country/LAO"
+              - parameter: "idlab-fn:str"
+                value: "$(country)"
+            type: "iri"
+      - predicates: "schema:Country"
+        objects:
+          - function: "idlab-fn:trueCondition"
+            parameters:
+              - parameter: "idlab-fn:str"
+                value: "$(country)"
+              - parameter: "idlab-fn:strBoolean"
+                value:
+                  function: "idlab-fn:notEqual"
+                  parameters:
+                    - parameter: "grel:valueParameter"
+                      value: "$(country)"
+                    - parameter: "grel:valueParameter2"
+                      value: "LA"
+            datatype: "xsd:string"
+  Result_table_1.csv_depth._1:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/result/table_1.csv/$(location_ID)/depth.%241/$(depth)/foi/$(location_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Result"
+          type: "iri"
+      - predicates: "rdf:value"
+        objects:
+          - function: "grel:string_replace"
+            parameters:
+              - parameter: "grel:p_string_find"
+                value: "^(?\\:(\\d*)-(?\\:\\d*))$"
+              - parameter: "grel:p_string_replace"
+                value: "$1"
+              - parameter: "grel:valueParameter"
+                value: "$(depth)"
+            datatype: "xsd:integer"
+      - predicates: "qudt_schema:unit"
+        objects:
+          value: "qudt_unit:CentiM"
+          type: "iri"
+      - predicates: "qudt_schema:hasQuantityKind"
+        objects:
+          value: "qudt_vocab_2:Length"
+          type: "iri"
+  Result_table_1.csv_depth._2:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/result/table_1.csv/$(location_ID)/depth.%242/$(depth)/foi/$(location_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Result"
+          type: "iri"
+      - predicates: "rdf:value"
+        objects:
+          - function: "grel:string_replace"
+            parameters:
+              - parameter: "grel:p_string_find"
+                value: "^(?\\:(?\\:\\d*)-(\\d*))$"
+              - parameter: "grel:p_string_replace"
+                value: "$1"
+              - parameter: "grel:valueParameter"
+                value: "$(depth)"
+            datatype: "xsd:integer"
+      - predicates: "qudt_schema:unit"
+        objects:
+          value: "qudt_unit:CentiM"
+          type: "iri"
+      - predicates: "qudt_schema:hasQuantityKind"
+        objects:
+          value: "qudt_vocab_2:Length"
+          type: "iri"
+  Result_table_3.csv_bulk_density:
+    sources:
+      - ["table_3.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/result/table_3.csv/$(sample_ID)/bulk_density/$(bulk_density)/foi/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Result"
+          type: "iri"
+      - predicates: "rdf:value"
+        objects:
+          value: "$(bulk_density)"
+          datatype: "xsd:float"
+      - predicates: "qudt_schema:unit"
+        objects:
+          value: "qudt_unit:GM-PER-CentiM3"
+          type: "iri"
+      - predicates: "qudt_schema:hasQuantityKind"
+        objects:
+          value: "qudt_vocab_2:MassDensity"
+          type: "iri"
+  Result_table_3.csv_volum_cylinder_cm3:
+    sources:
+      - ["table_3.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/result/table_3.csv/$(sample_ID)/volum_cylinder_cm3/$(volum_cylinder_cm3)/foi/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Result"
+          type: "iri"
+      - predicates: "rdf:value"
+        objects:
+          value: "$(volum_cylinder_cm3)"
+          datatype: "xsd:integer"
+      - predicates: "qudt_schema:unit"
+        objects:
+          value: "qudt_unit:CentiM3"
+          type: "iri"
+      - predicates: "qudt_schema:hasQuantityKind"
+        objects:
+          value: "qudt_vocab_2:Volume"
+          type: "iri"
+  Result_table_3.csv_water_content:
+    sources:
+      - ["table_3.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/result/table_3.csv/$(sample_ID)/water_content/$(water_content)/foi/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Result"
+          type: "iri"
+      - predicates: "rdf:value"
+        objects:
+          value: "$(water_content)"
+          datatype: "xsd:integer"
+      - predicates: "qudt_schema:unit"
+        objects:
+          value: "qudt_unit:GM-PER-HectoGM"
+          type: "iri"
+      - predicates: "qudt_schema:hasQuantityKind"
+        objects:
+          value: "qudt_vocab_2:MassRatio"
+          type: "iri"
+  Result_table_3.csv_wet_mass_soil_g:
+    sources:
+      - ["table_3.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/result/table_3.csv/$(sample_ID)/wet_mass_soil_g/$(wet_mass_soil_g)/foi/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:Result"
+          type: "iri"
+      - predicates: "rdf:value"
+        objects:
+          value: "$(wet_mass_soil_g)"
+          datatype: "xsd:integer"
+      - predicates: "qudt_schema:unit"
+        objects:
+          value: "qudt_unit:GM"
+          type: "iri"
+      - predicates: "qudt_schema:hasQuantityKind"
+        objects:
+          value: "qudt_vocab_2:Mass"
+          type: "iri"
+  TriplesMap_table_1.csv:
+    sources:
+      - ["table_1.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_1.csv/location_ID/$(location_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "w3id_glosis:ProfileElement"
+          type: "iri"
+      - predicates: "a"
+        objects:
+          value: "sosa:FeatureOfInterest"
+          type: "iri"
+  TriplesMap_table_2.csv:
+    sources:
+      - ["table_2.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:FeatureOfInterest"
+          type: "iri"
+      - predicates: "a"
+        objects:
+          value: "sosa:Sample"
+          type: "iri"
+  TriplesMap_table_3.csv:
+    sources:
+      - ["table_3.csv~csv"]
+    subjects: "https\\://soilwise.eu/data/laos/feature/table_2.csv/sample_ID/$(sample_ID)"
+    predicateobjects:
+      - predicates: "a"
+        objects:
+          value: "sosa:FeatureOfInterest"
+          type: "iri"
+      - predicates: "a"
+        objects:
+          value: "sosa:Sample"
+          type: "iri"

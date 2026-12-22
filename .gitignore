@@ -8,7 +8,7 @@ Graveyard/*_cache.json
 # file exclusion
 *.todo
 tests/
-
+.zenodo_*
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

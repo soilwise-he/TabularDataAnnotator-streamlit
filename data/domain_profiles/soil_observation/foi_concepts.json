@@ -8,28 +8,32 @@
       "label": "Site",
       "concept_uri": "http://w3id.org/glosis/model/iso28258/2013/Site",
       "description": "GloSIS class Site.",
-      "aliases": ["sampling site"]
+      "aliases": ["sampling site"],
+      "hasPart": ["http://w3id.org/glosis/model/iso28258/2013/Plot"]
     },
     {
       "tag": "plot",
       "label": "Plot",
       "concept_uri": "http://w3id.org/glosis/model/iso28258/2013/Plot",
       "description": "GloSIS class Plot.",
-      "aliases": ["sampling plot"]
+      "aliases": ["sampling plot"],
+      "hasPart": ["http://w3id.org/glosis/model/iso28258/2013/Profile","http://w3id.org/glosis/model/iso28258/2013/Surface"]
     },
     {
       "tag": "profile",
       "label": "Profile",
       "concept_uri": "http://w3id.org/glosis/model/iso28258/2013/Profile",
       "description": "GloSIS class Profile.",
-      "aliases": []
+      "aliases": [],
+      "hasPart": ["http://w3id.org/glosis/model/iso28258/2013/ProfileElement"]
     },
     {
       "tag": "profile_element",
       "label": "ProfileElement",
       "concept_uri": "http://w3id.org/glosis/model/iso28258/2013/ProfileElement",
       "description": "GloSIS class ProfileElement.",
-      "aliases": ["profile element"]
+      "aliases": ["profile element"],
+      "hasPart": ["http://www.w3.org/ns/sosa/Sample"]
     },
     {
       "tag": "surface",
