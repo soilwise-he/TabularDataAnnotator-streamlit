@@ -174,17 +174,9 @@ def _secret_or_env(secret_group: str, secret_name: str, env_names: list[str]) ->
     return ""
 
 
-@st.cache_data(show_spinner=False)
 def _load_foi_concepts() -> list[dict[str, str | list[str]]]:
-    """Load configurable FOI class concepts for the deepdive selector."""
+    """Load configured FOI classes; leave unassigned classes to 'No class'."""
     profile_file = Path(__file__).resolve().parents[1] / "data" / "domain_profiles" / "soil_observation" / "foi_concepts.json"
-    fallback = [{
-        "tag": "feature_of_interest",
-        "label": "FeatureOfInterest",
-        "concept_uri": "sosa:FeatureOfInterest",
-        "description": "Default FOI concept.",
-        "aliases": [],
-    }]
     try:
         payload = json.loads(profile_file.read_text(encoding="utf-8"))
         concepts = payload.get("concepts", [])
@@ -198,18 +190,25 @@ def _load_foi_concepts() -> list[dict[str, str | list[str]]]:
                 concept_uri = str(concept.get("concept_uri", "")).strip()
                 if not tag or not label or not concept_uri:
                     continue
+                has_part = concept.get("hasPart", [])
+                if not isinstance(has_part, list) or not all(
+                    isinstance(uri, str) and uri.strip() for uri in has_part
+                ):
+                    st.warning(f"Invalid hasPart configuration for {label}; its hierarchy links are ignored.")
+                    has_part = []
                 normalized.append({
                     "tag": tag,
                     "label": label,
                     "concept_uri": concept_uri,
                     "description": str(concept.get("description", "")).strip(),
                     "aliases": concept.get("aliases", []),
+                    "hasPart": [uri.strip() for uri in has_part],
                 })
             if normalized:
                 return normalized
-    except Exception:
-        pass
-    return fallback
+    except (OSError, ValueError) as exc:
+        st.warning(f"Could not load FOI class configuration; select 'No class': {exc}")
+    return []
 
 
 @st.cache_data(show_spinner=False)
@@ -269,10 +268,51 @@ for temporal_uri in ["sosa:phenomenonTime", "sosa:resultTime"]:
     _URI_TO_BUCKET[temporal_uri] = "Temporal"
 
 _FOI_CONCEPTS = _load_foi_concepts()
+_configured_foi_uris = {entry["concept_uri"] for entry in _FOI_CONCEPTS}
+for _metadata in meta_dict.values():
+    _imported_fois = _metadata.loc[
+        ~parent_column_mask(_metadata)
+        & _metadata["concept_role"].eq("sosa:FeatureOfInterest")
+    ].fillna("")
+    for _, _row in _imported_fois.iterrows():
+        _uri = str(_row["concept_uri"]).strip()
+        if _uri and _uri not in _configured_foi_uris:
+            _FOI_CONCEPTS.append({
+                "tag": "imported:" + _uri,
+                "label": str(_row["concept"]).strip() or _uri,
+                "concept_uri": _uri,
+                "description": "",
+                "aliases": [],
+                "hasPart": [],
+            })
+            _configured_foi_uris.add(_uri)
 _FOI_BY_TAG = {entry["tag"]: entry for entry in _FOI_CONCEPTS}
 _FOI_BY_URI = {entry["concept_uri"]: entry for entry in _FOI_CONCEPTS}
 _FOI_TAGS = list(_FOI_BY_TAG.keys())
 _FOI_NONE_OPTION = "__none__"
+
+_FOI_PARTS = {
+    entry["concept_uri"]: entry["hasPart"]
+    for entry in _FOI_CONCEPTS
+}
+_FOI_DESCENDANTS = {}
+for _uri in _FOI_PARTS:
+    _pending = list(_FOI_PARTS[_uri])
+    _descendants = set()
+    while _pending:
+        _part = _pending.pop()
+        if _part in _descendants:
+            continue
+        _descendants.add(_part)
+        _pending.extend(_FOI_PARTS.get(_part, []))
+    _FOI_DESCENDANTS[_uri] = _descendants
+
+_FOI_HIERARCHY_CYCLIC = any(uri in descendants for uri, descendants in _FOI_DESCENDANTS.items())
+if _FOI_HIERARCHY_CYCLIC:
+    st.warning(
+        "The FOI hasPart configuration contains a cycle; column associations will use "
+        "column order and FOI hierarchy associations cannot be inferred."
+    )
 
 
 def _bucket_from_concept(concept: str | None) -> str | None:
@@ -311,6 +351,93 @@ def _guess_bucket(info: dict) -> str:
     #return "Unsorted"
     return "FOI - Attribute"
 
+
+def _guess_foi_associations(
+    columns: list[str], foi_cols: list[str], non_foi_cols: list[str],
+    foi_tags: dict[str, str], data: pd.DataFrame | None,
+) -> dict[str, str]:
+    """Choose a conflict-free FOI for each column, preferring broader known classes."""
+    data_columns = list(data.columns) if isinstance(data, pd.DataFrame) else []
+    ordered_columns = data_columns + [col for col in columns if col not in data_columns]
+    ordered_fois = [col for col in ordered_columns if col in foi_cols]
+    if not ordered_fois:
+        return {col: "" for col in non_foi_cols}
+    if len(ordered_fois) == 1:
+        return {col: ordered_fois[0] for col in non_foi_cols}
+
+    uris = {
+        col: _FOI_BY_TAG.get(foi_tags.get(col), {}).get("concept_uri")
+        for col in ordered_fois
+    }
+    if not _FOI_HIERARCHY_CYCLIC and all(uris.values()) and all(
+        uris[left] == uris[right]
+        or uris[right] in _FOI_DESCENDANTS.get(uris[left], set())
+        or uris[left] in _FOI_DESCENDANTS.get(uris[right], set())
+        for i, left in enumerate(ordered_fois)
+        for right in ordered_fois[i + 1:]
+    ):
+        ordered_fois = sorted(ordered_fois, key=lambda col: sum(
+            uris[col] in _FOI_DESCENDANTS.get(uris[other], set())
+            for other in ordered_fois if other != col
+        ))
+
+    guesses = {}
+    for col in non_foi_cols:
+        guesses[col] = ""
+        if not isinstance(data, pd.DataFrame) or col not in data.columns:
+            continue
+        values = data[col].astype("string").str.strip().replace("", pd.NA)
+        for foi in ordered_fois:
+            if foi not in data.columns:
+                continue
+            identifiers = data[foi].astype("string").str.strip()
+            valid = identifiers.notna() & identifiers.ne("")
+            if not valid.any() or not values[valid].notna().any():
+                continue
+            pairs = pd.DataFrame({"foi": identifiers[valid], "value": values[valid]})
+            if pairs.groupby("foi", sort=False)["value"].nunique(dropna=False).le(1).all():
+                guesses[col] = foi
+                break
+    return guesses
+
+
+def _guess_foi_hierarchy(
+    foi_cols: list[str], foi_tags: dict[str, str],
+) -> tuple[dict[str, str], dict[str, list[str]]]:
+    """Find each FOI's nearest available parent, leaving ambiguous parents blank."""
+    parents = {col: "" for col in foi_cols}
+    ambiguous = {}
+    if _FOI_HIERARCHY_CYCLIC:
+        return parents, ambiguous
+
+    uris = {
+        col: _FOI_BY_TAG.get(foi_tags.get(col), {}).get("concept_uri")
+        for col in foi_cols
+    }
+    for child in foi_cols:
+        child_uri = uris[child]
+        if not child_uri:
+            continue
+        candidates = [
+            parent for parent in foi_cols
+            if uris[parent] and uris[parent] != child_uri
+            and child_uri in _FOI_DESCENDANTS.get(uris[parent], set())
+        ]
+        nearest = [
+            parent for parent in candidates
+            if not any(
+                uris[parent] != uris[other]
+                and uris[other] in _FOI_DESCENDANTS.get(uris[parent], set())
+                for other in candidates
+            )
+        ]
+        if len(nearest) == 1:
+            parents[child] = nearest[0]
+        elif len(nearest) > 1:
+            ambiguous[child] = nearest
+    return parents, ambiguous
+
+
 # --------------- initialise buckets in session state (per table) ---------------
 
 if "column_buckets" not in st.session_state:
@@ -324,13 +451,18 @@ for tbl, cols in _table_columns.items():
             bucket = _preferred_bucket_for_column(tbl, col)
             buckets[bucket].append(col)
 
-        # Keep only the leftmost FOI-ID match; demote the rest to Unsorted.
+        # Preserve explicit FOI IDs; limit only heuristic ID guesses.
         foi_id_key = "Feature of Interest (FOI) - ID"
         if len(buckets[foi_id_key]) > 1:
-            # Preserve original left-to-right order (cols list) to find leftmost.
-            ordered = [c for c in cols if c in buckets[foi_id_key]]
-            buckets["Unsorted"] = ordered[1:] + buckets["Unsorted"]
-            buckets[foi_id_key] = [ordered[0]]
+            explicit_ids = [
+                col for col in buckets[foi_id_key]
+                if _bucket_from_concept(_col_meta[tbl][col]["concept_role"]) == foi_id_key
+            ]
+            kept_ids = explicit_ids or buckets[foi_id_key][:1]
+            buckets["Unsorted"] = [
+                col for col in buckets[foi_id_key] if col not in kept_ids
+            ] + buckets["Unsorted"]
+            buckets[foi_id_key] = kept_ids
         # Fallback: if still no FOI ID, assign the leftmost column that is
         # currently in Unsorted (i.e. not already Temporal or Spatial).
         if not buckets[foi_id_key]:
@@ -481,10 +613,22 @@ for tab, tbl in zip(_tabs, tab_labels):
             }
 
             if foi_cols:
-                st.caption("For each Feature of Interest ID column, select the matching FOI class.")
+                st.caption("Drag each Feature of Interest ID column into its matching class.")
+                no_class_header = "No predefined class (will be matched later)"
+                foi_bucket_tags = {}
+                for tag in _FOI_TAGS:
+                    label = _FOI_BY_TAG[tag]["label"]
+                    header = (
+                        f"{label} ({tag})"
+                        if label == no_class_header or label in foi_bucket_tags
+                        else label
+                    )
+                    foi_bucket_tags[header] = tag
+                foi_bucket_tags[no_class_header] = _FOI_NONE_OPTION
+                foi_buckets = {header: [] for header in foi_bucket_tags}
                 for fcol in foi_cols:
                     current_tag = st.session_state["foi_deepdive"][tbl].get(fcol)
-                    if current_tag not in _FOI_BY_TAG:
+                    if current_tag not in _FOI_BY_TAG and current_tag != _FOI_NONE_OPTION:
                         _existing_uri_series = st.session_state["metadata_df"][tbl].loc[
                             st.session_state["metadata_df"][tbl]["name"] == fcol,
                             "concept_uri",
@@ -492,37 +636,40 @@ for tab, tbl in zip(_tabs, tab_labels):
                         _existing_uri = ""
                         if not _existing_uri_series.empty:
                             _existing_uri = str(_existing_uri_series.iloc[0]).strip()
-                        current_tag = _FOI_BY_URI.get(_existing_uri, {}).get("tag", _FOI_TAGS[0])
-
-                    description_fcol = st.session_state["metadata_df"][tbl][st.session_state["metadata_df"][tbl]["name"] == fcol]["description"].iloc[0]
-                    desc = "-> " + description_fcol if description_fcol else ""
-                    st.markdown(
-                        f"**{fcol}**"
-                        + (f"<br><span style='font-size:0.8em;opacity:0.6;'>{desc}</span>" if desc else ""),
-                        unsafe_allow_html=True,
+                        current_tag = _FOI_BY_URI.get(_existing_uri, {}).get("tag", _FOI_NONE_OPTION)
+                    if current_tag not in foi_bucket_tags.values():
+                        current_tag = _FOI_NONE_OPTION
+                    st.session_state["foi_deepdive"][tbl][fcol] = current_tag
+                    header = next(
+                        header for header, tag in foi_bucket_tags.items()
+                        if tag == current_tag
                     )
-                    selected_tag = st.selectbox(
-                        f"FOI class for {fcol}",
-                        options=[_FOI_NONE_OPTION] + _FOI_TAGS,
-                        index=([_FOI_NONE_OPTION] + _FOI_TAGS).index(current_tag) if current_tag in _FOI_TAGS else 0,
-                        format_func=lambda tag: "No class (let matcher decide)" if tag == _FOI_NONE_OPTION else _FOI_BY_TAG[tag]["label"],
-                        key=f"foi_class_{tbl}_{fcol}",
-                    )
-                    st.session_state["foi_deepdive"][tbl][fcol] = selected_tag
+                    foi_buckets[header].append(fcol)
 
-                    if selected_tag == _FOI_NONE_OPTION:
-                        st.caption("FOI class left unassigned. A matcher can assign it later.")
-                    else:
-                        selected_entry = _FOI_BY_TAG[selected_tag]
-                        if selected_entry.get("description"):
-                            st.caption(selected_entry["description"])
-                        selected_uri = str(selected_entry.get("concept_uri", "")).strip()
-                        if selected_uri:
-                            st.caption(f"URI: {selected_uri}")
+                _foi_hash = hashlib.md5(json.dumps(sorted(foi_cols)).encode()).hexdigest()[:8]
+                foi_sorted_items = sort_items(
+                    [
+                        {"header": header, "items": columns}
+                        for header, columns in foi_buckets.items()
+                    ],
+                    multi_containers=True,
+                    direction="vertical",
+                    key=f"foi_sortable_{tbl}_{_foi_hash}",
+                )
+                if foi_sorted_items:
+                    for entry in foi_sorted_items:
+                        tag = foi_bucket_tags[entry["header"]]
+                        for fcol in entry["items"]:
+                            st.session_state["foi_deepdive"][tbl][fcol] = tag
+
+                for fcol in foi_cols:
+                    tag = st.session_state["foi_deepdive"][tbl].get(fcol)
+                    if tag in _FOI_BY_TAG:
+                        concept = _FOI_BY_TAG[tag]
+                        details = [concept["description"], f"URI: {concept['concept_uri']}"]
+                        st.caption(f"{fcol} — {concept['label']}: {' · '.join(detail for detail in details if detail)}")
             else:
                 st.info("No FOI ID columns selected. Drag columns into the 'Feature of Interest (FOI) - ID' bucket to classify them.", icon="ℹ️")
-
-
 
         # --- Temporal sub-type selection ---
         temporal_cols = tbl_buckets.get("Temporal", [])
@@ -875,10 +1022,251 @@ for tab, tbl in zip(_tabs, tab_labels):
                     for spatial_feature, fit in st.session_state["spatial_fit_for_all"][tbl].items()
                 }
 
-            
+            coordinate_warning_placeholder = st.empty()
 
+        meta_df = st.session_state[meta_key][tbl]
+        active_mask = ~parent_column_mask(meta_df)
+        unsorted_cols = set(tbl_buckets.get("Unsorted", []))
+        non_foi_cols = [
+            col for col in _table_columns[tbl]
+            if col not in foi_cols and col not in unsorted_cols
+        ]
+        association_by_col = (
+            meta_df.loc[active_mask, ["name", "association_internal"]]
+            .drop_duplicates("name")
+            .set_index("name")["association_internal"]
+            .fillna("")
+            .astype(str)
+            .to_dict()
+        )
+        states = st.session_state.setdefault("association_guess_state", {})
+        state = states.setdefault(tbl, {"automatic": {}, "manual": set()})
+        automatic = state["automatic"]
+        manual = state["manual"]
+        retained_cols = set(_table_columns[tbl]) - set(foi_cols)
+        for col in list(automatic):
+            if col not in retained_cols:
+                del automatic[col]
+        manual.intersection_update(retained_cols)
 
+        foi_configuration = (
+            tuple(
+                (col, st.session_state["foi_deepdive"][tbl].get(col))
+                for col in _table_columns[tbl] if col in foi_cols
+            ),
+            tuple(sorted(
+                (uri, tuple(sorted(parts))) for uri, parts in _FOI_PARTS.items()
+            )),
+        )
+        first_evaluation = bool(foi_cols) and state.get("configuration") is None
+        if first_evaluation:
+            state["configuration"] = foi_configuration
 
+        if foi_cols and not state.get("hierarchy_initialized"):
+            parents, ambiguous_parents = _guess_foi_hierarchy(
+                foi_cols, st.session_state["foi_deepdive"][tbl]
+            )
+            association_by_col.update(parents)
+            state["hierarchy_ambiguities"] = ambiguous_parents
+            state["hierarchy_initialized"] = True
+        elif state.get("hierarchy_initialized"):
+            for col in set(foi_cols) - set(state.get("hierarchy_columns", [])):
+                association_by_col[col] = ""
+        state["hierarchy_columns"] = list(foi_cols)
+
+        guesses = _guess_foi_associations(
+            _table_columns[tbl], foi_cols, non_foi_cols,
+            st.session_state["foi_deepdive"][tbl],
+            st.session_state.get("tabular_data_dict", {}).get(tbl),
+        )
+        for col in non_foi_cols:
+            current = association_by_col.get(col, "")
+            if col in automatic and current != automatic[col]:
+                del automatic[col]
+                manual.add(col)
+            if col not in automatic and col not in manual:
+                if current:
+                    manual.add(col)
+                else:
+                    automatic[col] = guesses[col]
+                    association_by_col[col] = guesses[col]
+            elif first_evaluation and col in automatic:
+                automatic[col] = guesses[col]
+                association_by_col[col] = guesses[col]
+
+        unavailable = sorted({
+            association_by_col.get(col, "") for col in non_foi_cols
+            if association_by_col.get(col, "") and association_by_col[col] not in foi_cols
+        })
+        if len(foi_cols) > 1:
+            with st.expander("Deepdive Feature of Interest Associations", expanded=True):
+                st.markdown(
+                    "Assign each sorted non-FOI column to the feature it describes or observes. "
+                    "Choosing the correct level ensures that attributes, coordinates and observations "
+                    "are linked to the right feature rather than another feature in the same row. "
+                    "For example, site coordinates describe the site, while a specimen measurement "
+                    "describes the specimen."
+                )
+                st.caption(
+                    "FOI hierarchy links point from each child FOI to its nearest available parent "
+                    "according to the configured hasPart relationships."
+                )
+                st.caption(
+                    "Suggestions prefer the broadest known FOI class with no conflicting values, "
+                    "or the leftmost FOI when the configured hasPart relationships do not order "
+                    "all selected FOI classes. A conflict occurs when an "
+                    "FOI identifier has different values for the same column, including a missing "
+                    "value alongside a present one. Review these guesses: "
+                    "drag each column to its correct FOI, or to Unassigned if unsure."
+                )
+                if state.get("configuration") != foi_configuration:
+                    reevaluation_prompt = st.empty()
+                    with reevaluation_prompt.container():
+                        st.caption(
+                            "The FOI configuration has changed. Re-evaluating replaces current "
+                            "sorted-column associations, including manual and imported assignments, "
+                            "and the FOI hierarchy."
+                        )
+                        reevaluate = st.button(
+                            "Re-evaluate associations", key=f"reevaluate_associations_{tbl}"
+                        )
+                    if reevaluate:
+                        for col in non_foi_cols:
+                            automatic.pop(col, None)
+                        automatic.update(guesses)
+                        manual.difference_update(non_foi_cols)
+                        association_by_col.update(guesses)
+                        parents, ambiguous_parents = _guess_foi_hierarchy(
+                            foi_cols, st.session_state["foi_deepdive"][tbl]
+                        )
+                        association_by_col.update(parents)
+                        state["hierarchy_ambiguities"] = ambiguous_parents
+                        state["configuration"] = foi_configuration
+                        state["revision"] = state.get("revision", 0) + 1
+                        unavailable = []
+                        reevaluation_prompt.empty()
+                foi_selections = st.session_state["foi_deepdive"][tbl]
+                hierarchy_lines = []
+                for col in foi_cols:
+                    concept = _FOI_BY_TAG.get(foi_selections.get(col), {})
+                    label = concept.get("label", "No predefined class")
+                    parent = association_by_col.get(col, "")
+                    if parent:
+                        parent_concept = _FOI_BY_TAG.get(foi_selections.get(parent), {})
+                        parent_label = parent_concept.get(
+                            "label", "No predefined class" if parent in foi_cols else "Unavailable"
+                        )
+                        target = f"{parent} [{parent_label}]"
+                    else:
+                        target = "No parent assigned"
+                    hierarchy_lines.append(f"{col} [{label}] → {target}\n")
+                with st.container(border=True):
+                    st.caption(
+                            "FOI hierarchy:  \n"
+                            + "  \n".join(
+                                f"» {line.strip()}" for line in hierarchy_lines
+                            )
+                        )
+                for child, candidates in state.get("hierarchy_ambiguities", {}).items():
+                    if child in foi_cols and not association_by_col.get(child):
+                        st.warning(
+                            f"FOI '{child}' has multiple possible parents ({', '.join(candidates)}); "
+                            "its hierarchy association is unassigned."
+                        )
+                invalid_foi_parents = [
+                    col for col in foi_cols
+                    if association_by_col.get(col) and association_by_col[col] not in foi_cols
+                ]
+                if invalid_foi_parents:
+                    st.warning(
+                        "Some FOI hierarchy associations refer to unavailable FOIs: "
+                        + ", ".join(invalid_foi_parents)
+                        + ". Re-evaluate the associations."
+                    )
+                headers = {"Unassigned": ""}
+                headers.update({f"FOI: {col}": col for col in foi_cols})
+                headers.update({f"Unavailable FOI: {col}": col for col in unavailable})
+                association_buckets = {header: [] for header in headers}
+                target_headers = {target: header for header, target in headers.items()}
+                for col in non_foi_cols:
+                    association_buckets[target_headers[association_by_col.get(col, "")]].append(col)
+
+                unmatched_cols = [
+                    col for col in non_foi_cols if col in automatic and not automatic[col]
+                ]
+                if unmatched_cols:
+                    column_names = ", ".join(
+                        re.sub(r"([\\`*_{}\[\]()#+\-.!$>~|])", r"\\\1", col)
+                        for col in unmatched_cols
+                    )
+                    st.warning(
+                        "Some columns could not be matched without conflicting values or sufficient data. "
+                        f"Assign them manually: {column_names}"
+                    )
+                if unavailable:
+                    st.warning("Some associations refer to FOI columns that are no longer available. Reassign or unassign them.")
+                if non_foi_cols:
+                    association_hash = hashlib.md5(
+                        json.dumps([
+                            sorted(non_foi_cols), sorted(foi_cols), unavailable,
+                            sorted(automatic.items()), state.get("revision", 0),
+                        ]).encode()
+                    ).hexdigest()[:8]
+                    association_items = sort_items(
+                        [{"header": header, "items": columns} for header, columns in association_buckets.items()],
+                        multi_containers=True,
+                        direction="vertical",
+                        key=f"association_sortable_{tbl}_{association_hash}",
+                    )
+                    if association_items:
+                        for entry in association_items:
+                            for col in entry["items"]:
+                                target = headers[entry["header"]]
+                                if target != association_by_col.get(col, ""):
+                                    automatic.pop(col, None)
+                                    manual.add(col)
+                                association_by_col[col] = target
+                coordinate_warning_placeholder = st.empty()
+        elif unavailable:
+            st.warning(
+                "Some associations refer to FOI columns that are no longer available. "
+                "Restore the FOI columns to review these associations."
+            )
+
+        if len(foi_cols) <= 1 and any(
+            association_by_col.get(col) and association_by_col[col] not in foi_cols
+            for col in foi_cols
+        ):
+            st.warning(
+                "An FOI hierarchy association refers to an unavailable FOI. "
+                "Restore the FOI columns to re-evaluate the hierarchy."
+            )
+
+        coordinate_cols = {
+            col: role for col, role in st.session_state["spatial_deepdive"][tbl].items()
+            if role in ("X", "Y", "Z")
+        }
+        coordinate_targets = {association_by_col.get(col, "") for col in coordinate_cols}
+        if coordinate_cols and (
+            any(target not in foi_cols for target in coordinate_targets)
+            or len(coordinate_targets) > 1
+        ):
+            details = ", ".join(
+                f"{col} ({role}): {association_by_col.get(col) or 'Unassigned'}"
+                for col, role in coordinate_cols.items()
+            )
+            coordinate_warning_placeholder.warning(
+                f"Spatial coordinate columns (X, Y, Z) must be assigned to the same FOI. {details}"
+            )
+
+        association_mask = active_mask & meta_df["name"].isin(non_foi_cols)
+        meta_df.loc[association_mask, "association_internal"] = (
+            meta_df.loc[association_mask, "name"].map(association_by_col)
+        )
+        foi_association_mask = active_mask & meta_df["name"].isin(foi_cols)
+        meta_df.loc[foi_association_mask, "association_internal"] = (
+            meta_df.loc[foi_association_mask, "name"].map(association_by_col)
+        )
 
         # --- getting information in session state ---
 
